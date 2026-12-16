@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
+import { readMember, type SavedMember } from '../lib/member'
+import { WelcomePage } from './WelcomePage'
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -54,14 +56,22 @@ const tabs = [
 ]
 
 export function Layout() {
+  const [member, setMember] = useState<SavedMember | null>(() => readMember())
+
   return (
     <div className="layout">
       <header className="header">
         <span className="brand">London Baptist Choir</span>
+        {member && (
+          <span className="who">
+            {member.firstName} {member.lastName}
+          </span>
+        )}
       </header>
       <main className="main">
-        <Outlet />
+        {member ? <Outlet /> : <WelcomePage onContinue={setMember} />}
       </main>
+      {member && (
       <nav className="tabbar">
         {tabs.map((tab) => (
           <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} className="tabbar-item">
@@ -70,6 +80,7 @@ export function Layout() {
           </NavLink>
         ))}
       </nav>
+      )}
     </div>
   )
 }

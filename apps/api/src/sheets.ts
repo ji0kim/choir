@@ -31,6 +31,10 @@ let client: sheets_v4.Sheets | undefined
 let cached: { value: Spreadsheet; expiresAt: number } | undefined
 let inFlight: Promise<Spreadsheet> | undefined
 
+function quoteSheetName(name: string) {
+  return `'${name.replaceAll("'", "''")}'`
+}
+
 function getClient() {
   if (!client) {
     const apiKey = process.env.GOOGLE_API_KEY
@@ -41,7 +45,7 @@ function getClient() {
       auth: apiKey
         ? apiKey
         : new auth.GoogleAuth({
-            scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
+            scopes: ['https://www.googleapis.com/auth/spreadsheets'],
           }),
     })
   }
@@ -137,4 +141,36 @@ export async function getSpreadsheet({ refresh = false } = {}) {
     })
 
   return inFlight
+}
+
+export function clearSpreadsheetCache() {
+  cached = undefined
+}
+
+export async function appendRow(tabName: string, values: string[]) {
+  if (process.env.USE_FIXTURES === 'true') {
+    throw new Error('USE_FIXTURES is on, so names are not written to the sheet.')
+  }
+  const spreadsheetId = process.env.SPREADSHEET_ID
+  if (!spreadsheetId) throw new Error('SPREADSHEET_ID is not set in apps/api/.env')
+
+  try {
+    await getClient().spreadsheets.values.append({
+      spreadsheetId,
+      range: `${quoteSheetName(tabName)}!A1`,
+      valueInputOption: 'USER_ENTERED',
+      insertDataOption: 'INSERT_ROWS',
+      requestBody: { values: [values] },
+    })
+  } catch (err) {
+    const status = (err as { status?: number }).status
+    if (status === 403) {
+      throw new Error(
+        'The service account cannot edit the sheet. Share it with the service account as an Editor.',
+      )
+    }
+    throw err
+  }
+
+  clearSpreadsheetCache()
 }
