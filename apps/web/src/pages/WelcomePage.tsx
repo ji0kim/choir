@@ -1,20 +1,28 @@
 import { useState, type FormEvent } from 'react'
 import { apiPost } from '../lib/api'
-import { saveMember, type SavedMember } from '../lib/member'
+import { GENDERS, PARTS, type MemberProfile } from '../lib/member'
 
-export function WelcomePage({ onContinue }: { onContinue: (member: SavedMember) => void }) {
+export function WelcomePage({ onContinue }: { onContinue: (member: MemberProfile) => void }) {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
+  const [gender, setGender] = useState<(typeof GENDERS)[number] | ''>('')
+  const [part, setPart] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const parts = gender ? PARTS[gender] : []
+
+  function chooseGender(value: string) {
+    const next = GENDERS.find((item) => item === value) ?? ''
+    setGender(next)
+    if (!next || !PARTS[next].includes(part)) setPart('')
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setPending(true)
     setError(null)
     try {
-      const member = await apiPost<SavedMember>('/members', { firstName, lastName })
-      saveMember(member)
+      const member = await apiPost<MemberProfile>('/members', { firstName, lastName, gender, part })
       onContinue(member)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save your name.')
@@ -25,8 +33,9 @@ export function WelcomePage({ onContinue }: { onContinue: (member: SavedMember) 
 
   return (
     <section className="welcome">
+      <p className="eyebrow">The choir room</p>
       <h1>Welcome</h1>
-      <p className="muted">Enter your name to continue. You only need to do this once on this device.</p>
+      <p className="muted">Enter your name and part. This is saved to the choir sheet.</p>
       <form onSubmit={onSubmit}>
         <label className="field">
           <span>First name</span>
@@ -45,6 +54,33 @@ export function WelcomePage({ onContinue }: { onContinue: (member: SavedMember) 
             autoComplete="family-name"
             required
           />
+        </label>
+        <label className="field">
+          <span>Gender</span>
+          <select value={gender} onChange={(event) => chooseGender(event.target.value)} required>
+            <option value="">Choose</option>
+            {GENDERS.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>Part</span>
+          <select
+            value={part}
+            onChange={(event) => setPart(event.target.value)}
+            disabled={!gender}
+            required
+          >
+            <option value="">{gender ? 'Choose' : 'Choose a gender first'}</option>
+            {parts.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
         </label>
         {error && <p className="error">{error}</p>}
         <button className="submit" type="submit" disabled={pending}>

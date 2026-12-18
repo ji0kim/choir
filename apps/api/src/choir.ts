@@ -6,6 +6,7 @@ export type SongPart = {
 }
 
 export type Song = {
+  id: string | null
   title: string
   sheetMusic: string | null
   parts: SongPart[]
@@ -27,6 +28,17 @@ export type OrchestraHymn = {
   number: string | null
   nameKor: string | null
   nameEng: string | null
+  part: string | null
+  role: 'Opening' | 'Closing' | null
+}
+
+export type ChoirPraise = {
+  date: string
+  number: string | null
+  name: string
+  songId: string | null
+  song: Song | null
+  singBy: string | null
 }
 
 export type OrchestraWeek = {
@@ -36,18 +48,15 @@ export type OrchestraWeek = {
 }
 
 export type Home = {
-  currentPraise: Song | null
-  nextPraise: Song | null
+  choir: ChoirPraise | null
   orchestra: OrchestraWeek | null
-  upcomingServices: ServiceSchedule
-  notices: Notice[]
   fetchedAt: string
 }
 
 // All names are matched after normalize(), so 'Sheet Music', 'sheet_music'
 // and 'SheetMusic' are all 'sheetmusic'.
 const TAB_NAMES = {
-  home: ['home', '홈'],
+  choir: ['choir', '찬양대'],
   songs: ['songs', 'song', '찬양', '곡'],
   orchestra: ['orchestra', '오케스트라'],
   schedule: ['schedule', 'service', 'services', '예배'],
@@ -58,20 +67,18 @@ const COLUMN_NAMES = {
   section: ['section', 'key', '항목'],
   value: ['value', '값'],
   song: ['song', 'title', 'songname', 'hymnname', '곡명', '제목'],
+  songId: ['songid', 'id'],
   sheetMusic: ['sheetmusic', 'score', '악보'],
   lyrics: ['lyrics', '가사'],
   date: ['date', '날짜'],
   hymnNumber: ['hymnnumber', 'hymnno', 'number', '번호', '장'],
   nameKor: ['hymnnamekor', 'namekor', 'korean', '한글'],
   nameEng: ['hymnnameeng', 'nameeng', 'english', '영문'],
-  leader: ['leader', '인도자', '인도'],
+  leader: ['leader', 'leadby', '인도자', '인도'],
+  singBy: ['singby', 'sungby'],
+  part: ['part', '파트'],
   notice: ['notice', 'title', '공지', '제목'],
   content: ['content', 'details', '내용'],
-}
-
-const HOME_SECTIONS = {
-  currentPraise: ['currentpraise', 'thisweekpraise', '이번주찬양'],
-  nextPraise: ['nextpraise', 'nextweekpraise', '다음주찬양'],
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
@@ -163,17 +170,23 @@ export function londonToday() {
 
 function songsFromTab(tab: SheetTab): Song[] {
   const songColumn = findColumn(tab, 'song', true)
+  const songIdColumn = findColumn(tab, 'songId', false)
   const sheetMusicColumn = findColumn(tab, 'sheetMusic', false)
   const lyricsColumn = findColumn(tab, 'lyrics', false)
   // Every other column that holds a link (Soprano, Alto, Piano, ...) is a practice part.
   const partColumns = tab.columns.filter(
-    (c) => c !== songColumn && c !== sheetMusicColumn && c !== lyricsColumn,
+    (c) =>
+      c !== songColumn &&
+      c !== songIdColumn &&
+      c !== sheetMusicColumn &&
+      c !== lyricsColumn,
   )
 
   return tab.rows
     .map((row, i) => {
       const links = tab.links[i]
       return {
+        id: cell(row, songIdColumn),
         title: row[songColumn],
         sheetMusic: (sheetMusicColumn && links[sheetMusicColumn]) || null,
         parts: partColumns.flatMap((name) => (links[name] ? [{ name, url: links[name] }] : [])),
@@ -181,6 +194,37 @@ function songsFromTab(tab: SheetTab): Song[] {
       }
     })
     .filter((song) => song.title !== '')
+}
+
+function findSong(songs: Song[], songId: string | null, name: string) {
+  if (songId) {
+    const byId = songs.find((song) => song.id === songId)
+    if (byId) return byId
+  }
+  if (!name) return null
+  return songs.find((song) => normalize(song.title) === normalize(name)) ?? null
+}
+
+function columnByNames(tab: SheetTab, names: string[]) {
+  return tab.columns.find((column) => names.includes(normalize(column)))
+}
+
+function hymnFromSlot(
+  row: Record<string, string>,
+  numberColumn: string | undefined,
+  engColumn: string | undefined,
+  korColumn: string | undefined,
+  titleColumn: string | undefined,
+  role: OrchestraHymn['role'],
+): OrchestraHymn | null {
+  const hymn = {
+    number: cell(row, numberColumn),
+    nameKor: cell(row, korColumn),
+    nameEng: cell(row, engColumn) ?? cell(row, titleColumn),
+    part: null,
+    role,
+  }
+  return hymn.number || hymn.nameKor || hymn.nameEng ? hymn : null
 }
 
 export function getSongs(sheet: Spreadsheet): Song[] {
@@ -231,25 +275,63 @@ export function getOrchestra(sheet: Spreadsheet, today = londonToday()): Orchest
   if (!tab) return []
 
   const dateColumn = findColumn(tab, 'date', true)
-  const numberColumn = findColumn(tab, 'hymnNumber', false)
-  const korColumn = findColumn(tab, 'nameKor', false)
-  const engColumn = findColumn(tab, 'nameEng', false)
   const leaderColumn = findColumn(tab, 'leader', false)
+  const opening1Number = columnByNames(tab, ['1openinghymnnumber'])
+  const wide = Boolean(opening1Number)
 
   const weeks = new Map<string, { leaders: Set<string>; hymns: OrchestraHymn[] }>()
   for (const row of tab.rows) {
     const date = parseDate(row[dateColumn], today)
-    const hymn = {
-      number: cell(row, numberColumn),
-      nameKor: cell(row, korColumn),
-      nameEng: cell(row, engColumn),
-    }
-    if (!date || !(hymn.number || hymn.nameKor || hymn.nameEng)) continue
+    if (!date) continue
+
+    const hymns = wide
+      ? [
+          hymnFromSlot(
+            row,
+            opening1Number,
+            columnByNames(tab, ['1openinghymntitleeng']),
+            columnByNames(tab, ['1openinghymntitlekor']),
+            undefined,
+            'Opening',
+          ),
+          hymnFromSlot(
+            row,
+            columnByNames(tab, ['2openinghymnnumber']),
+            columnByNames(tab, ['2openinghymntitleeng']),
+            columnByNames(tab, ['2openinghymntitlekor']),
+            undefined,
+            'Opening',
+          ),
+          hymnFromSlot(
+            row,
+            columnByNames(tab, ['closinghymnnumber']),
+            undefined,
+            undefined,
+            columnByNames(tab, ['closinghymntitle']),
+            'Closing',
+          ),
+        ].filter((hymn): hymn is OrchestraHymn => hymn !== null)
+      : [
+          hymnFromSlot(
+            row,
+            findColumn(tab, 'hymnNumber', false),
+            findColumn(tab, 'nameEng', false),
+            findColumn(tab, 'nameKor', false),
+            undefined,
+            null,
+          ),
+        ].flatMap((hymn) =>
+          hymn
+            ? [{ ...hymn, part: cell(row, findColumn(tab, 'part', false)) }]
+            : [],
+        )
+
+    if (hymns.length === 0) continue
 
     const week = weeks.get(date) ?? { leaders: new Set(), hymns: [] }
     const leader = cell(row, leaderColumn)
     if (leader) week.leaders.add(leader)
-    week.hymns.push(hymn)
+    week.hymns.push(...hymns)
     weeks.set(date, week)
   }
 
@@ -262,51 +344,58 @@ export function getOrchestra(sheet: Spreadsheet, today = londonToday()): Orchest
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 
-// The Home tab names the current and next praise by song title; the details
-// come from the Songs tab. A title missing from Songs is still shown on its own.
-function getHomeSections(sheet: Spreadsheet) {
-  const tab = findTab(sheet, 'home', false)
-  const sections = new Map<string, string>()
-  if (!tab) return sections
+export function getChoir(sheet: Spreadsheet, today = londonToday()): ChoirPraise | null {
+  const tab = findTab(sheet, 'choir', false)
+  if (!tab) return null
 
-  const sectionColumn = findColumn(tab, 'section', true)
-  const valueColumn = findColumn(tab, 'value', true)
-  for (const row of tab.rows) {
-    if (row[valueColumn]) sections.set(normalize(row[sectionColumn]), row[valueColumn])
-  }
-  return sections
-}
-
-// Orchestra and schedule show the first date on or after today, so the coming
-// Sunday's entries stay up through that Sunday and switch on Monday.
-export function getHome(sheet: Spreadsheet, today = londonToday()): Home {
+  const dateColumn = findColumn(tab, 'date', true)
+  const numberColumn = findColumn(tab, 'hymnNumber', false)
+  const nameColumn = findColumn(tab, 'song', true)
+  const songIdColumn = findColumn(tab, 'songId', false)
+  const singByColumn = findColumn(tab, 'singBy', false)
   const songsTab = findTab(sheet, 'songs', false)
   const songs = songsTab ? songsFromTab(songsTab) : []
-  const sections = getHomeSections(sheet)
-  const services = getServices(sheet)
 
-  const praise = (key: keyof typeof HOME_SECTIONS): Song | null => {
-    const title = HOME_SECTIONS[key].map((name) => sections.get(name)).find(Boolean)
-    if (!title) return null
-    return (
-      songs.find((song) => normalize(song.title) === normalize(title)) ?? {
-        title,
-        sheetMusic: null,
-        parts: [],
-        lyrics: null,
-      }
+  const upcoming = tab.rows
+    .map((row) => ({
+      date: parseDate(row[dateColumn], today),
+      number: cell(row, numberColumn),
+      name: row[nameColumn]?.trim() ?? '',
+      songId: cell(row, songIdColumn),
+      singBy: cell(row, singByColumn),
+    }))
+    .filter(
+      (
+        row,
+      ): row is {
+        date: string
+        number: string | null
+        name: string
+        songId: string | null
+        singBy: string | null
+      } => row.date !== null && (row.name !== '' || row.songId !== null),
     )
-  }
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .find((row) => row.date >= today)
 
+  if (!upcoming) return null
+  const song = findSong(songs, upcoming.songId, upcoming.name)
   return {
-    currentPraise: praise('currentPraise'),
-    nextPraise: praise('nextPraise'),
+    date: upcoming.date,
+    number: upcoming.number === '-' ? null : upcoming.number,
+    name: song?.title ?? upcoming.name,
+    songId: song?.id ?? upcoming.songId,
+    song,
+    singBy: upcoming.singBy,
+  }
+}
+
+// Choir and orchestra show the first date on or after today, so the coming
+// Sunday's entries stay up through that Sunday and switch on Monday.
+export function getHome(sheet: Spreadsheet, today = londonToday()): Home {
+  return {
+    choir: getChoir(sheet, today),
     orchestra: getOrchestra(sheet, today).find((week) => week.date >= today) ?? null,
-    upcomingServices: {
-      columns: services.columns,
-      items: services.items.filter((item) => item.date >= today).slice(0, 4),
-    },
-    notices: getNotices(sheet).slice(0, 3),
     fetchedAt: sheet.fetchedAt,
   }
 }

@@ -1,7 +1,19 @@
 import { useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import { readMember, type SavedMember } from '../lib/member'
+import type { MemberProfile } from '../lib/member'
 import { WelcomePage } from './WelcomePage'
+
+// The welcome form stays in the app. Turn this off once the service account
+// can edit the Role tab, so a visit starts on the form again.
+const SKIP_PROFILE = true
+
+const guest: MemberProfile = {
+  memberId: '',
+  firstName: 'there',
+  lastName: '',
+  gender: 'Sister',
+  part: 'Soprano',
+}
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -21,65 +33,23 @@ function Icon({ children }: { children: ReactNode }) {
   )
 }
 
-const tabs = [
-  {
-    to: '/',
-    label: 'Home',
-    icon: <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5" />,
-  },
-  {
-    to: '/songs',
-    label: 'Songs',
-    icon: (
-      <>
-        <path d="M9 18V5l11-2v13" />
-        <circle cx="6" cy="18" r="3" />
-        <circle cx="17" cy="16" r="3" />
-      </>
-    ),
-  },
-  {
-    to: '/schedule',
-    label: 'Schedule',
-    icon: (
-      <>
-        <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
-        <path d="M3.5 10h17M8 3v4M16 3v4" />
-      </>
-    ),
-  },
-  {
-    to: '/updates',
-    label: 'Updates',
-    icon: <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16ZM10 21h4" />,
-  },
-]
-
 export function Layout() {
-  const [member, setMember] = useState<SavedMember | null>(() => readMember())
+  const [member, setMember] = useState<MemberProfile | null>(SKIP_PROFILE ? guest : null)
 
   return (
     <div className="layout">
-      <header className="header">
-        <span className="brand">London Baptist Choir</span>
-        {member && (
-          <span className="who">
-            {member.firstName} {member.lastName}
-          </span>
-        )}
-      </header>
       <main className="main">
-        {member ? <Outlet /> : <WelcomePage onContinue={setMember} />}
+        {member ? <Outlet context={member} /> : <WelcomePage onContinue={setMember} />}
       </main>
       {member && (
-      <nav className="tabbar">
-        {tabs.map((tab) => (
-          <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} className="tabbar-item">
-            <Icon>{tab.icon}</Icon>
-            <span>{tab.label}</span>
+        <nav className="tabbar">
+          <NavLink to="/" end className="tabbar-item">
+            <Icon>
+              <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5" />
+            </Icon>
+            <span>Overview</span>
           </NavLink>
-        ))}
-      </nav>
+        </nav>
       )}
     </div>
   )

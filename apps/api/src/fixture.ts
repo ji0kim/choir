@@ -1,14 +1,15 @@
 import { toTab, type Cell, type Spreadsheet } from './sheets.ts'
 
 const tabs: Record<string, Cell[][]> = {
-  Home: [
-    ['Section', 'Value'],
-    ['CurrentPraise', 'Crown Him'],
-    ['NextPraise', 'So be it'],
+  Choir: [
+    ['Date', 'song_id', 'HymnNumber', 'HymnName', 'sing_by'],
+    ['2026-12-13', 'S001', '405', 'Amazing Grace', 'Nathan'],
+    ['2026-12-20', 'S002', '193', 'Have you been to Jesus', 'John'],
   ],
   Songs: [
-    ['Song', 'SheetMusic', 'Soprano', 'Alto', 'Tenor', 'Bass', 'Piano', 'Lyrics'],
+    ['song_id', 'Song', 'SheetMusic', 'Soprano', 'Alto', 'Tenor', 'Bass', 'Piano', 'Lyrics'],
     [
+      'S003',
       'Crown Him',
       '',
       '',
@@ -18,14 +19,46 @@ const tabs: Record<string, Cell[][]> = {
       '',
       'Crown Him with many crowns, the Lamb upon His throne.\nHark! How the heav\'nly anthem drowns all music but its own.',
     ],
-    ['So be it', '', '', '', '', '', '', ''],
+    ['S002', 'So be it', '', '', '', '', '', '', ''],
+    ['S001', 'Amazing Grace', '', '', '', '', '', '', ''],
   ],
   Orchestra: [
-    ['Date', 'HymnNumber', 'HymnName_eng', 'HymnName_kor', 'Leader'],
-    ['06-Dec', '189', 'I can sing now the song', '마음에 가득한 의심을 깨치고', 'B.Junhee'],
-    ['06-Dec', '193', 'Have you been to Jesus', '예수 십자가에 흘린 피로써', 'B.Junhee'],
-    ['13-Dec', '194', 'Glory to Jesus who died', '우리를 죄에서 구하시려', 'B.Nathan'],
-    ['13-Dec', '202', 'Would you be free from your burden of sin', '죄에서 자유를 얻게함은', 'B.Nathan'],
+    [
+      'Date',
+      'Lead_by',
+      '1_opening_hymn_number',
+      '1_opening_hymn_title_eng',
+      '1_opening_hymn_title_kor',
+      '2_opening_hymn_number',
+      '2_opening_hymn_title_eng',
+      '2_opening_hymn_title_kor',
+      'closing_hymn_number',
+      'closing_hymn_title',
+    ],
+    [
+      '20 Dec 2026',
+      'Manjae',
+      '204',
+      'Blessed assurance Jesus is mine',
+      '예수로 나의 구주삼고',
+      '208',
+      'What a wonderful Change',
+      '주 예수 내 맘에 들어와',
+      '',
+      '',
+    ],
+    [
+      '27 Dec 2026',
+      'John',
+      '172',
+      'There shall be showers of blessing',
+      '빈 들에 마른 풀같이',
+      '182',
+      'Down at the cross where my saviour died',
+      '구주의 십자가 보혈로',
+      '',
+      '',
+    ],
   ],
   Schedule: [
     ['Date', 'Leader', 'Opening Hymn 1', 'Opening Hymn 2', 'Closing Hymn'],

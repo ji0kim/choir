@@ -23,8 +23,17 @@ app.post('/members', async (c) => {
   const body = (await c.req.json().catch(() => null)) as {
     firstName?: string
     lastName?: string
+    gender?: string
+    part?: string
   } | null
-  return c.json(await registerMember(body?.firstName ?? '', body?.lastName ?? ''))
+  return c.json(
+    await registerMember(
+      body?.firstName ?? '',
+      body?.lastName ?? '',
+      body?.gender ?? '',
+      body?.part ?? '',
+    ),
+  )
 })
 
 app.onError((err, c) => {

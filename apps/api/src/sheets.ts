@@ -7,6 +7,8 @@ export type SheetTab = {
   rows: Record<string, string>[]
   // Same shape as rows, holding the URL behind a cell when it has one.
   links: Record<string, string>[]
+  // 1-based spreadsheet row for each entry in rows.
+  rowNumbers: number[]
 }
 
 export type Spreadsheet = {
@@ -73,11 +75,13 @@ export function toTab(name: string, cells: Cell[][]): SheetTab {
     return count === 1 ? base : `${base} (${count})`
   })
 
-  const filled = body.filter((row) => row.some((cell) => cellText(cell)))
-  const rows = filled.map((row) =>
+  const filled = body.flatMap((row, index) =>
+    row.some((cell) => cellText(cell)) ? [{ row, sheetRow: index + 2 }] : [],
+  )
+  const rows = filled.map(({ row }) =>
     Object.fromEntries(columns.map((column, i) => [column, cellText(row[i])])),
   )
-  const links = filled.map((row) =>
+  const links = filled.map(({ row }) =>
     Object.fromEntries(
       columns.flatMap((column, i) => {
         const link = cellLink(row[i])
@@ -86,7 +90,7 @@ export function toTab(name: string, cells: Cell[][]): SheetTab {
     ),
   )
 
-  return { name, columns, rows, links }
+  return { name, columns, rows, links, rowNumbers: filled.map(({ sheetRow }) => sheetRow) }
 }
 
 function toCell(value: sheets_v4.Schema$CellData): Cell {
@@ -147,6 +151,57 @@ export function clearSpreadsheetCache() {
   cached = undefined
 }
 
+function columnLetter(index: number) {
+  let n = index + 1
+  let letter = ''
+  while (n > 0) {
+    const remainder = (n - 1) % 26
+    letter = String.fromCharCode(65 + remainder) + letter
+    n = Math.floor((n - 1) / 26)
+  }
+  return letter
+}
+
+function writeError(err: unknown): never {
+  const error = err as { status?: number; response?: { status?: number } }
+  const status = error.status ?? error.response?.status
+  if (status === 403) {
+    throw new Error(
+      'The service account cannot edit the sheet. Share it with the service account as an Editor.',
+    )
+  }
+  throw err
+}
+
+export async function updateCells(
+  tabName: string,
+  updates: { sheetRow: number; columnIndex: number; value: string }[],
+) {
+  if (updates.length === 0) return
+  if (process.env.USE_FIXTURES === 'true') {
+    throw new Error('USE_FIXTURES is on, so names are not written to the sheet.')
+  }
+  const spreadsheetId = process.env.SPREADSHEET_ID
+  if (!spreadsheetId) throw new Error('SPREADSHEET_ID is not set in apps/api/.env')
+
+  try {
+    await getClient().spreadsheets.values.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        valueInputOption: 'USER_ENTERED',
+        data: updates.map((update) => ({
+          range: `${quoteSheetName(tabName)}!${columnLetter(update.columnIndex)}${update.sheetRow}`,
+          values: [[update.value]],
+        })),
+      },
+    })
+  } catch (err) {
+    writeError(err)
+  }
+
+  clearSpreadsheetCache()
+}
+
 export async function appendRow(tabName: string, values: string[]) {
   if (process.env.USE_FIXTURES === 'true') {
     throw new Error('USE_FIXTURES is on, so names are not written to the sheet.')
@@ -163,13 +218,7 @@ export async function appendRow(tabName: string, values: string[]) {
       requestBody: { values: [values] },
     })
   } catch (err) {
-    const status = (err as { status?: number }).status
-    if (status === 403) {
-      throw new Error(
-        'The service account cannot edit the sheet. Share it with the service account as an Editor.',
-      )
-    }
-    throw err
+    writeError(err)
   }
 
   clearSpreadsheetCache()

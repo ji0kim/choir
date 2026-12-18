@@ -1,23 +1,14 @@
-export type SavedMember = {
+export type MemberProfile = {
   memberId: string
   firstName: string
   lastName: string
+  gender: 'Sister' | 'Brother'
+  part: string
 }
 
-const KEY = 'choir-member'
+export const GENDERS = ['Sister', 'Brother'] as const
 
-export function readMember(): SavedMember | null {
-  const raw = localStorage.getItem(KEY)
-  if (!raw) return null
-  try {
-    const parsed = JSON.parse(raw) as SavedMember
-    if (!parsed.firstName || !parsed.lastName) return null
-    return parsed
-  } catch {
-    return null
-  }
-}
-
-export function saveMember(member: SavedMember) {
-  localStorage.setItem(KEY, JSON.stringify(member))
+export const PARTS: Record<(typeof GENDERS)[number], string[]> = {
+  Sister: ['Soprano', 'Alto'],
+  Brother: ['Bass', 'Tenor'],
 }

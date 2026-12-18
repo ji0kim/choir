@@ -83,7 +83,8 @@ a {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select {
   font: inherit;
   padding: 12px 14px;
   border: 1px solid var(--border);
@@ -349,6 +350,138 @@ a.praise-title {
   font-weight: 600;
 }
 
+.room .eyebrow {
+  letter-spacing: 0.16em;
+}
+
+.greeting {
+  margin: 4px 0 12px;
+  font-family: 'Iowan Old Style', Palatino, 'Palatino Linotype', serif;
+  font-size: 48px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.greeting span {
+  font-style: italic;
+}
+
+.room-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.today {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.library {
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.hymn-card {
+  padding: 24px 20px;
+  background: #e7f0e4;
+  border-radius: 28px;
+  color: #1c2b24;
+}
+
+.hymn-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hymn-number-large {
+  margin: 0;
+  font-size: 28px;
+}
+
+.hymn-card-title {
+  margin: 0 0 16px;
+  font-family: 'Iowan Old Style', Palatino, 'Palatino Linotype', serif;
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.hymn-card-song {
+  margin: 0 0 8px;
+}
+
+.hymn-card-lyrics {
+  white-space: pre-line;
+  line-height: 1.7;
+  margin-top: 8px;
+}
+
+.hymn-card-pill {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #d5ebe6;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hymn-card-start {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #c9d5c8;
+}
+
+.hymn-card-start-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hymn-card-start-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.hymn-card-group {
+  margin-top: 16px;
+}
+
+.hymn-card-role {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hymn-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+
+.hymn-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.hymn-row .hymn-name,
+.hymn-row .muted {
+  display: block;
+}
+
 .tabbar {
   position: fixed;
   left: 50%;
@@ -357,7 +490,9 @@ a.praise-title {
   width: min(688px, calc(100% - 32px));
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: auto;
+  justify-content: start;
+  padding-left: 28px;
   gap: 4px;
   padding: 6px;
   background: var(--surface);

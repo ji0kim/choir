@@ -6,6 +6,7 @@ const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSk0uUAaY
 type Row = Record<string, string>
 
 type Song = {
+  id: string | null
   title: string
   sheetMusic: string | null
   parts: { name: string; url: string }[]
@@ -77,6 +78,7 @@ async function readSongs(): Promise<Song[]> {
     .map((cells) => {
       const row = Object.fromEntries(header.map((name, index) => [name.trim(), cells[index]?.trim() ?? ""]))
       return {
+        id: value(row, ["songid", "id"]),
         title: value(row, TITLE_COLUMNS) ?? "",
         sheetMusic: value(row, SCORE_COLUMNS),
         parts: [],
@@ -97,14 +99,10 @@ export default {
 
     try {
       if (request.method === "POST" && url.pathname === "/api/members") {
-        const body = (await request.json().catch(() => null)) as {
-          firstName?: string
-          lastName?: string
-        } | null
-        const firstName = body?.firstName?.trim() ?? ""
-        const lastName = body?.lastName?.trim() ?? ""
-        if (!firstName || !lastName) return json({ error: "Enter both a first name and a last name." }, 400)
-        return json({ memberId: "LOCAL", firstName, lastName })
+        return json(
+          { error: "Saving a profile needs the choir API, which can edit the spreadsheet." },
+          501,
+        )
       }
 
       if (request.method !== "GET") return json({ error: "Not found" }, 404)
@@ -115,11 +113,16 @@ export default {
       if (url.pathname === "/api/notices" || url.pathname === "/api/orchestra") return json([])
       if (url.pathname === "/api/home") {
         return json({
-          currentPraise: songs[0] ?? null,
-          nextPraise: songs[1] ?? null,
+          choir: songs[0]
+            ? {
+                date: "",
+                number: null,
+                name: songs[0].title,
+                songId: songs[0].id,
+                song: songs[0],
+              }
+            : null,
           orchestra: null,
-          upcomingServices: { columns: [], items: [] },
-          notices: [],
           fetchedAt: new Date().toISOString(),
         })
       }

@@ -4,6 +4,7 @@ export type SongPart = {
 }
 
 export type Song = {
+  id: string | null
   title: string
   sheetMusic: string | null
   parts: SongPart[]
@@ -25,6 +26,17 @@ export type OrchestraHymn = {
   number: string | null
   nameKor: string | null
   nameEng: string | null
+  part: string | null
+  role: 'Opening' | 'Closing' | null
+}
+
+export type ChoirPraise = {
+  date: string
+  number: string | null
+  name: string
+  songId: string | null
+  song: Song | null
+  singBy: string | null
 }
 
 export type OrchestraWeek = {
@@ -34,11 +46,8 @@ export type OrchestraWeek = {
 }
 
 export type Home = {
-  currentPraise: Song | null
-  nextPraise: Song | null
+  choir: ChoirPraise | null
   orchestra: OrchestraWeek | null
-  upcomingServices: ServiceSchedule
-  notices: Notice[]
   fetchedAt: string
 }
 
