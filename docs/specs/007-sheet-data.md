@@ -11,7 +11,6 @@ The Node API reads the choir Google Sheet and turns each tab into data the web a
 - `SPREADSHEET_ID` selects the sheet.
 - A service account key (`GOOGLE_APPLICATION_CREDENTIALS`) reads a private sheet. An API key works only when the sheet is shared as anyone with the link can view.
 - Viewer access is enough to read. Saving a profile needs Editor access.
-- `USE_FIXTURES=true` serves the sample tabs in `apps/api/src/fixture.ts` and skips Google.
 - Successful reads are cached for `CACHE_TTL_SECONDS` (default 60). `GET /api/spreadsheet?refresh=1` bypasses the cache.
 - Hidden tabs are omitted. The first row of a tab is the header. Empty body rows are skipped.
 
@@ -59,5 +58,4 @@ A failed read returns `{ error }` and the message is shown in the web app.
 - AC-007-02: The column aliases in this spec resolve without a code change.
 - AC-007-03: A second request within the cache window does not need a fresh Google read.
 - AC-007-04: `GET /api/spreadsheet?refresh=1` reads the sheet again.
-- AC-007-05: Fixture mode returns the sample spreadsheet with no Google credentials.
-- AC-007-06: A failed read returns the error message to the web app.
+- AC-007-05: A failed read returns the error message to the web app.

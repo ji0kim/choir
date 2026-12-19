@@ -1,5 +1,4 @@
 import { auth, sheets, type sheets_v4 } from '@googleapis/sheets'
-import { fixtureSpreadsheet } from './fixture.ts'
 
 export type SheetTab = {
   name: string
@@ -63,7 +62,7 @@ function cellLink(cell: Cell | undefined) {
   return link && /^https?:\/\//i.test(link) ? link : null
 }
 
-export function toTab(name: string, cells: Cell[][]): SheetTab {
+function toTab(name: string, cells: Cell[][]): SheetTab {
   const [header = [], ...body] = cells
   const width = Math.max(header.length, ...body.map((row) => row.length))
 
@@ -128,8 +127,6 @@ async function fetchSpreadsheet(spreadsheetId: string): Promise<Spreadsheet> {
 }
 
 export async function getSpreadsheet({ refresh = false } = {}) {
-  if (process.env.USE_FIXTURES === 'true') return fixtureSpreadsheet()
-
   const spreadsheetId = process.env.SPREADSHEET_ID
   if (!spreadsheetId) throw new Error('SPREADSHEET_ID is not set in apps/api/.env')
 
@@ -178,9 +175,6 @@ export async function updateCells(
   updates: { sheetRow: number; columnIndex: number; value: string }[],
 ) {
   if (updates.length === 0) return
-  if (process.env.USE_FIXTURES === 'true') {
-    throw new Error('USE_FIXTURES is on, so names are not written to the sheet.')
-  }
   const spreadsheetId = process.env.SPREADSHEET_ID
   if (!spreadsheetId) throw new Error('SPREADSHEET_ID is not set in apps/api/.env')
 
@@ -203,9 +197,6 @@ export async function updateCells(
 }
 
 export async function appendRow(tabName: string, values: string[]) {
-  if (process.env.USE_FIXTURES === 'true') {
-    throw new Error('USE_FIXTURES is on, so names are not written to the sheet.')
-  }
   const spreadsheetId = process.env.SPREADSHEET_ID
   if (!spreadsheetId) throw new Error('SPREADSHEET_ID is not set in apps/api/.env')
 

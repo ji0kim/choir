@@ -14,11 +14,12 @@ Songs tab. Required column: `Song` (also `title`, `song name`, `hymn name`, `곡
 
 Optional columns:
 
+- `hymn_number`
 - `SheetMusic` or `Score`: a link
 - `Lyrics`
 - Any other column whose cell is a link, such as `Soprano`, `Alto`, `Tenor`, `Bass`, or `Piano`, is a practice part
 
-`song_id` is not a practice part. A row with an empty song title is omitted. A part cell with no `http` or `https` link is omitted.
+`song_id` and `hymn_number` are not practice parts. A row with an empty song title is omitted. A part cell with no `http` or `https` link is omitted.
 
 Orchestra hymns are a separate list and are not stored on this tab.
 
@@ -30,7 +31,7 @@ Orchestra hymns are a separate list and are not stored on this tab.
 - Link buttons open in a new tab.
 - An unknown title shows `This song isn't in the Songs tab.`
 - An empty Songs tab shows `No songs yet.`
-- The hymn card shows the same materials when the choir hymn matches a Songs row. See [003-hymn-card.md](003-hymn-card.md).
+- The hymn card shows `Sheet music` and `Lyrics` buttons when the matched Songs row has those values. See [003-hymn-card.md](003-hymn-card.md).
 
 The bottom bar does not include Songs. The route stays reachable from the home library link and by URL.
 

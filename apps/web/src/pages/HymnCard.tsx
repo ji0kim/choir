@@ -1,5 +1,6 @@
+import { Link } from 'react-router'
+import { songPath } from '../lib/format'
 import type { ChoirPraise, OrchestraHymn, OrchestraWeek } from '../lib/types'
-import { SongLinks } from './SongLinks'
 
 function hymnLabel(hymn: OrchestraHymn) {
   return hymn.nameEng ?? hymn.nameKor ?? 'Hymn'
@@ -32,11 +33,15 @@ export function HymnCard({ choir, orchestra }: Props) {
   const closing = hymns.filter((hymn) => hymn.role === 'Closing')
   const ungrouped = hymns.filter((hymn) => hymn.role === null)
   const song = choir?.song ?? null
-  const hasMaterials = Boolean(song && (song.sheetMusic || song.parts.length > 0 || song.lyrics))
+  const hasSundayLinks = Boolean(song && (song.sheetMusic || song.lyrics || song.parts.length > 0))
 
   return (
     <div className="hymn-card">
-      <div className="hymn-card-head">
+      <div className="sunday-hymn">
+        <div className="sunday-hymn-head">
+          <h3 className="sunday-hymn-title">Sunday Hymn</h3>
+          {choir?.singBy && <span className="hymn-card-pill">{choir.singBy}</span>}
+        </div>
         {choir ? (
           <div>
             {choir.number && <p className="hymn-number-large">{choir.number}</p>}
@@ -45,17 +50,37 @@ export function HymnCard({ choir, orchestra }: Props) {
         ) : (
           <p className="muted">No choir praise scheduled.</p>
         )}
-        {choir?.singBy && <span className="hymn-card-pill">{choir.singBy}</span>}
+        {hasSundayLinks && song && (
+          <div className="hymn-card-song">
+            <div className="links">
+              {song.sheetMusic && (
+                <a className="button" href={song.sheetMusic} target="_blank" rel="noreferrer">
+                  Sheet music
+                </a>
+              )}
+              {song.lyrics && (
+                <Link className="button" to={songPath(song.title)}>
+                  Lyrics
+                </Link>
+              )}
+              {song.parts.map((part) => (
+                <a
+                  key={part.name}
+                  className="button subtle"
+                  href={part.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {part.name}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
-      {hasMaterials && song && (
-        <div className="hymn-card-song">
-          <SongLinks song={song} />
-          {song.lyrics && <div className="hymn-card-lyrics">{song.lyrics}</div>}
-        </div>
-      )}
-      <div className="hymn-card-start">
-        <div className="hymn-card-start-head">
-          <h3 className="hymn-card-start-title">Starting Hymn</h3>
+      <div className="starting-hymn">
+        <div className="starting-hymn-head">
+          <h3 className="starting-hymn-title">Starting Hymn</h3>
           {orchestra?.leader && <span className="hymn-card-pill">{orchestra.leader}</span>}
         </div>
         {hymns.length === 0 && <p className="muted">No orchestra hymns.</p>}

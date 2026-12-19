@@ -13,7 +13,7 @@ After a visit starts, the home screen shows this week's choir hymn and this week
 - The date line reads `Today` on Sunday, `Tomorrow` on Saturday, and `This Sunday` on Monday through Friday, using `Europe/London`.
 - `Music library` opens `/songs`.
 - The hymn card shows the choir hymn for the first Choir row on or after today. Details are in [003-hymn-card.md](003-hymn-card.md).
-- The choir hymn joins Songs by `song_id`, then by name if the Choir row has no id. Matched sheet music, part links, and lyrics appear on the card.
+- The choir hymn joins Songs by `song_id`, then by name if the Choir row has no id. The card uses the Songs `hymn_name` and `hymn_number`. `Sunday Hymn` shows a `Sheet music` button when the Songs row has `SheetMusic`, and a `Lyrics` button when it has `Lyrics`. A missing value omits that button.
 - There is no `View rehearsal` control.
 - The hymn card lists every orchestra hymn for the selected date. There is no part filter.
 - Orchestra hymns come from the Orchestra tab only. They are not looked up in Songs.
@@ -30,7 +30,7 @@ Choir is `{ date, number, name, songId, song, singBy }`. `song` is the matched S
 
 ## Gaps
 
-- The live Songs and Choir tabs do not have `song_id` yet. Until those columns exist, the card matches Songs by hymn name.
+- Until a Choir row has `song_id`, the card matches Songs by hymn name.
 - The live Role and profile gaps are outside this screen. See [001-profile.md](001-profile.md).
 
 ## Acceptance

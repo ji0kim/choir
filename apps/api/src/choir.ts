@@ -168,9 +168,26 @@ export function londonToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date())
 }
 
-function songsFromTab(tab: SheetTab): Song[] {
+type CatalogSong = Song & { number: string | null }
+
+function hymnNumberValue(value: string | null) {
+  return !value || value === '-' ? null : value
+}
+
+function publicSong(song: CatalogSong): Song {
+  return {
+    id: song.id,
+    title: song.title,
+    sheetMusic: song.sheetMusic,
+    parts: song.parts,
+    lyrics: song.lyrics,
+  }
+}
+
+function songsFromTab(tab: SheetTab): CatalogSong[] {
   const songColumn = findColumn(tab, 'song', true)
   const songIdColumn = findColumn(tab, 'songId', false)
+  const numberColumn = findColumn(tab, 'hymnNumber', false)
   const sheetMusicColumn = findColumn(tab, 'sheetMusic', false)
   const lyricsColumn = findColumn(tab, 'lyrics', false)
   // Every other column that holds a link (Soprano, Alto, Piano, ...) is a practice part.
@@ -178,6 +195,7 @@ function songsFromTab(tab: SheetTab): Song[] {
     (c) =>
       c !== songColumn &&
       c !== songIdColumn &&
+      c !== numberColumn &&
       c !== sheetMusicColumn &&
       c !== lyricsColumn,
   )
@@ -188,6 +206,7 @@ function songsFromTab(tab: SheetTab): Song[] {
       return {
         id: cell(row, songIdColumn),
         title: row[songColumn],
+        number: hymnNumberValue(cell(row, numberColumn)),
         sheetMusic: (sheetMusicColumn && links[sheetMusicColumn]) || null,
         parts: partColumns.flatMap((name) => (links[name] ? [{ name, url: links[name] }] : [])),
         lyrics: cell(row, lyricsColumn),
@@ -196,7 +215,7 @@ function songsFromTab(tab: SheetTab): Song[] {
     .filter((song) => song.title !== '')
 }
 
-function findSong(songs: Song[], songId: string | null, name: string) {
+function findSong(songs: CatalogSong[], songId: string | null, name: string) {
   if (songId) {
     const byId = songs.find((song) => song.id === songId)
     if (byId) return byId
@@ -228,7 +247,7 @@ function hymnFromSlot(
 }
 
 export function getSongs(sheet: Spreadsheet): Song[] {
-  return songsFromTab(findTab(sheet, 'songs', true))
+  return songsFromTab(findTab(sheet, 'songs', true)).map(publicSong)
 }
 
 export function getServices(sheet: Spreadsheet): ServiceSchedule {
@@ -350,17 +369,23 @@ export function getChoir(sheet: Spreadsheet, today = londonToday()): ChoirPraise
 
   const dateColumn = findColumn(tab, 'date', true)
   const numberColumn = findColumn(tab, 'hymnNumber', false)
-  const nameColumn = findColumn(tab, 'song', true)
+  const nameColumn = findColumn(tab, 'song', false)
   const songIdColumn = findColumn(tab, 'songId', false)
   const singByColumn = findColumn(tab, 'singBy', false)
-  const songsTab = findTab(sheet, 'songs', false)
+  if (!nameColumn && !songIdColumn) {
+    throw new Error(
+      `'${tab.name}' 탭에 'song_id' 또는 '${COLUMN_NAMES.song.join("' 또는 '")}' 컬럼이 없습니다.`,
+    )
+  }
+  // Choir rows that only store song_id need the Songs tab for the hymn name.
+  const songsTab = nameColumn ? findTab(sheet, 'songs', false) : findTab(sheet, 'songs', true)
   const songs = songsTab ? songsFromTab(songsTab) : []
 
   const upcoming = tab.rows
     .map((row) => ({
       date: parseDate(row[dateColumn], today),
       number: cell(row, numberColumn),
-      name: row[nameColumn]?.trim() ?? '',
+      name: cell(row, nameColumn)?.trim() ?? '',
       songId: cell(row, songIdColumn),
       singBy: cell(row, singByColumn),
     }))
@@ -380,12 +405,14 @@ export function getChoir(sheet: Spreadsheet, today = londonToday()): ChoirPraise
 
   if (!upcoming) return null
   const song = findSong(songs, upcoming.songId, upcoming.name)
+  const name = song?.title || upcoming.name
+  if (!name) return null
   return {
     date: upcoming.date,
-    number: upcoming.number === '-' ? null : upcoming.number,
-    name: song?.title ?? upcoming.name,
+    number: hymnNumberValue(song?.number || upcoming.number),
+    name,
     songId: song?.id ?? upcoming.songId,
-    song,
+    song: song ? publicSong(song) : null,
     singBy: upcoming.singBy,
   }
 }

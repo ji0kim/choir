@@ -54,9 +54,9 @@ Consequence: On Sunday the current Sunday still shows. On Monday the next dated 
 
 Context: The hymn card needs the choir song's sheet music, parts, and lyrics. Matching by title breaks when the Choir name and the Songs name differ. Orchestra hymns are a separate congregational list.
 
-Decision: Songs and Choir use `song_id`. The hymn card shows whatever materials the matched Songs row has. Orchestra hymns stay on the Orchestra tab and are not looked up in Songs. Until a Choir row has `song_id`, the card may still match by hymn name.
+Decision: Songs and Choir use `song_id`. The hymn card takes the hymn name, number, and materials from the matched Songs row. Orchestra hymns stay on the Orchestra tab and are not looked up in Songs. Until a Choir row has `song_id`, the card may still match by hymn name.
 
-Consequence: Editors keep one Songs row per choir song and point the Choir row at that id. Orchestra titles stay on the Orchestra tab.
+Consequence: Editors keep one Songs row per choir song and point the Choir row at that id. Hymn names and numbers live on Songs. Orchestra titles stay on the Orchestra tab.
 
 ## ADR 7: Hosting should stay free for about 30 members
 

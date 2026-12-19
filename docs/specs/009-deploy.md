@@ -39,6 +39,6 @@ The published CSV URL is written in `apps/web/worker/index.ts`. That URL is read
 These checks apply to local development.
 
 - AC-009-01: `npm run dev` serves the web app.
-- AC-009-02: `/api/home` returns data from the configured sheet or fixtures.
+- AC-009-02: `/api/home` returns data from the configured sheet.
 - AC-009-03: A profile save succeeds only when the API can edit the Role tab.
 - AC-009-04: `.env` and `service-account*.json` are not committed.
