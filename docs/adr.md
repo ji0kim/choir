@@ -10,13 +10,13 @@ Decision: The spreadsheet is the source of truth. Sheet music and practice files
 
 Consequence: Editors change choir data in the sheet. The app reads those tabs. A missing or renamed tab changes what the app can show.
 
-## ADR 2: A Node API holds the service account
+## ADR 2: The server holds the service account
 
 Context: The sheet is private. A browser app should not carry Google credentials, and Sheets is not queried like a SQL database.
 
-Decision: `apps/api` reads and writes the sheet with a service account. The web app calls `/api`. Viewer access is enough to read. Profile saves need Editor access.
+Decision: `apps/api` and the hosted Worker read and write the sheet with a service account. The web app calls `/api`. Locally the key is a file. On Cloudflare the key is a Worker secret. Viewer access is enough to read. Profile saves need Editor access.
 
-Consequence: Local development runs the API beside Vite. A host that cannot keep the service account secret cannot perform the full read and write path.
+Consequence: Local development runs the API beside Vite. A host that cannot keep the service account secret cannot show the private sheet data.
 
 ## ADR 3: No password login or logout
 
@@ -32,7 +32,7 @@ Context: A later notice should reach a person. Browser storage would stay on one
 
 Decision: Continue upserts the Role tab. The app does not write the profile to `localStorage` or another browser store.
 
-Consequence: The service account needs Editor access before the form can save. The Cloudflare Worker demo cannot perform this write.
+Consequence: The service account needs Editor access before the form can save. The hosted Worker can perform this write when that access and the Worker secrets are in place.
 
 ## ADR 5: Parts follow gender
 
@@ -62,9 +62,9 @@ Consequence: Editors keep one Songs row per choir song and point the Choir row a
 
 Context: The choir is about 30 people. Members need to open the app and follow Drive links. Free hosting was preferred where it can do the job.
 
-Decision: Cloudflare can publish the web app. The current Worker is a songs-only demo that reads a published Songs CSV. Profile writes and private sheet reads stay on the Node API until a host can use the service account.
+Decision: Cloudflare can publish the web app. The Worker serves the built assets and reads the private sheet with the service account stored as Worker secrets. The hosted `/api` returns the same sheet data as local development.
 
-Consequence: The published demo does not yet show live home, orchestra, or profile saves. Drive links still open the files stored in Drive.
+Consequence: Hosted home, songs, orchestra, notices, and the sheet inspector can show live sheet data after the Worker secrets are set. Drive links still open the files stored in Drive.
 
 ## ADR 8: Skip the welcome form until Role writes work
 

@@ -37,7 +37,7 @@ The greeting uses the submitted first name for this view only.
 - `SKIP_PROFILE` in `apps/web/src/pages/Layout.tsx` is `true`, so a visit skips the form and opens home as guest `there`.
 - The live Role tab has no `gender` column yet. Adding it needs Editor access.
 - The service account must be an Editor to save a profile. Viewer access can read the sheet and cannot write.
-- The Cloudflare Worker returns 501 for `POST /api/members`. See [009-deploy.md](009-deploy.md).
+- A hosted profile save needs the Worker service account secrets and Editor access on the sheet. See [009-deploy.md](009-deploy.md).
 
 ## Acceptance
 

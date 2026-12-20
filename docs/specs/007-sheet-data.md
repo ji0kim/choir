@@ -4,12 +4,13 @@ Status: Implemented
 
 ## Purpose
 
-The Node API reads the choir Google Sheet and turns each tab into data the web app can request. The browser never calls Google Sheets.
+The Node API and the hosted Worker read the choir Google Sheet and turn each tab into data the web app can request. The browser never calls Google Sheets.
 
 ## Access
 
 - `SPREADSHEET_ID` selects the sheet.
-- A service account key (`GOOGLE_APPLICATION_CREDENTIALS`) reads a private sheet. An API key works only when the sheet is shared as anyone with the link can view.
+- Locally, a service account key (`GOOGLE_APPLICATION_CREDENTIALS`) reads a private sheet. An API key works only when the sheet is shared as anyone with the link can view.
+- On the hosted Worker, the same service account is stored as `GOOGLE_SERVICE_ACCOUNT_JSON`, with `SPREADSHEET_ID`. See [009-deploy.md](009-deploy.md).
 - Viewer access is enough to read. Saving a profile needs Editor access.
 - Successful reads are cached for `CACHE_TTL_SECONDS` (default 60). `GET /api/spreadsheet?refresh=1` bypasses the cache.
 - Hidden tabs are omitted. The first row of a tab is the header. Empty body rows are skipped.
