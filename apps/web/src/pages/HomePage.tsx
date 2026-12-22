@@ -1,5 +1,5 @@
 import { Link, useOutletContext } from 'react-router'
-import { formatSundayLabel } from '../lib/format'
+import { formatServiceLabel, formatSundayLabel } from '../lib/format'
 import type { MemberProfile } from '../lib/member'
 import { useHome } from '../lib/queries'
 import { HymnCard } from './HymnCard'
@@ -8,6 +8,7 @@ import { QueryState } from './QueryState'
 export function HomePage() {
   const member = useOutletContext<MemberProfile>()
   const { data, isPending, error } = useHome()
+  const serviceDate = data?.choir?.date ?? data?.orchestra?.date
 
   return (
     <section className="room">
@@ -16,7 +17,7 @@ export function HomePage() {
         Hi <span>{member.firstName}</span>
       </h1>
       <div className="room-top">
-        <p className="today">{formatSundayLabel()}</p>
+        <p className="today">{serviceDate ? formatServiceLabel(serviceDate) : formatSundayLabel()}</p>
         <Link to="/songs" className="library">
           Music library →
         </Link>

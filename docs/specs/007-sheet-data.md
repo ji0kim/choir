@@ -13,6 +13,7 @@ The Node API and the hosted Worker read the choir Google Sheet and turn each tab
 - On the hosted Worker, the same service account is stored as `GOOGLE_SERVICE_ACCOUNT_JSON`, with `SPREADSHEET_ID`. See [009-deploy.md](009-deploy.md).
 - Viewer access is enough to read. Saving a profile needs Editor access.
 - Successful reads are cached for `CACHE_TTL_SECONDS` (default 60). `GET /api/spreadsheet?refresh=1` bypasses the cache.
+- `/api/spreadsheet` returns only the Choir, Songs, Orchestra, Schedule, and Notices tabs. Role, Fines, and any unknown tab never leave the server.
 - Hidden tabs are omitted. The first row of a tab is the header. Empty body rows are skipped.
 
 ## Name matching
@@ -43,7 +44,7 @@ Accepted displays include `2026-12-06`, `6/12/2026` (day first), `6 Dec 2026`, `
 | Method | Path | Result |
 | --- | --- | --- |
 | GET | `/api/health` | `{ ok: true }` |
-| GET | `/api/spreadsheet` | Raw tabs, columns, rows, and cell links |
+| GET | `/api/spreadsheet` | Columns, rows, and cell links of the known tabs, without Role |
 | GET | `/api/home` | This week's choir hymn and orchestra hymns |
 | GET | `/api/songs` | Songs tab |
 | GET | `/api/orchestra` | Every orchestra week the parser can read |
@@ -60,3 +61,4 @@ A failed read returns `{ error }` and the message is shown in the web app.
 - AC-007-03: A second request within the cache window does not need a fresh Google read.
 - AC-007-04: `GET /api/spreadsheet?refresh=1` reads the sheet again.
 - AC-007-05: A failed read returns the error message to the web app.
+- AC-007-06: `GET /api/spreadsheet` does not return the Role or Fines tab.

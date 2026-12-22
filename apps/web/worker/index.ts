@@ -1,6 +1,6 @@
-import { getHome, getNotices, getOrchestra, getServices, getSongs } from '../../api/src/choir.ts'
+import { getHome, getNotices, getOrchestra, getPublicSpreadsheet, getServices, getSongs } from '../../api/src/choir.ts'
 import type { WorkerEnv } from './auth.ts'
-import { registerMember } from './members.ts'
+import { ProfileError, registerMember, type ProfileInput } from './members.ts'
 import { getSpreadsheet } from './sheets.ts'
 
 function json(body: unknown, status = 200) {
@@ -20,7 +20,7 @@ export default {
       const refresh = url.searchParams.get('refresh') === '1'
 
       if (request.method === 'GET' && url.pathname === '/api/spreadsheet') {
-        return json(await getSpreadsheet(env, { refresh }))
+        return json(getPublicSpreadsheet(await getSpreadsheet(env, { refresh })))
       }
       if (request.method === 'GET' && url.pathname === '/api/home') {
         return json(getHome(await getSpreadsheet(env)))
@@ -39,25 +39,18 @@ export default {
       }
 
       if (request.method === 'POST' && url.pathname === '/api/members') {
-        const body = (await request.json().catch(() => null)) as {
-          firstName?: string
-          lastName?: string
-          gender?: string
-          part?: string
-        } | null
-        return json(
-          await registerMember(
-            env,
-            body?.firstName ?? '',
-            body?.lastName ?? '',
-            body?.gender ?? '',
-            body?.part ?? '',
-          ),
-        )
+        // Anyone with the URL can reach this route, so saving stays off until
+        // the app has a sign-in.
+        if (env.PROFILE_SAVE_ENABLED !== 'true') {
+          return json({ error: 'Saving a profile is turned off.' }, 403)
+        }
+        const body = (await request.json().catch(() => null)) as ProfileInput | null
+        return json(await registerMember(env, body))
       }
 
       return json({ error: 'Not found' }, 404)
     } catch (error) {
+      if (error instanceof ProfileError) return json({ error: error.message }, 400)
       const message = error instanceof Error ? error.message : 'Could not read the sheet'
       return json({ error: message }, 500)
     }

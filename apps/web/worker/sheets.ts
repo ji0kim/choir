@@ -167,6 +167,8 @@ function columnLetter(index: number) {
   return letter
 }
 
+// Writes use RAW, so a name such as '=IMPORTRANGE(...)' is stored as text and
+// never runs as a formula.
 export async function updateCells(
   env: WorkerEnv,
   tabName: string,
@@ -177,7 +179,7 @@ export async function updateCells(
   await sheetsFetch(env, `${encodeURIComponent(id)}/values:batchUpdate`, {
     method: 'POST',
     body: JSON.stringify({
-      valueInputOption: 'USER_ENTERED',
+      valueInputOption: 'RAW',
       data: updates.map((update) => ({
         range: `${quoteSheetName(tabName)}!${columnLetter(update.columnIndex)}${update.sheetRow}`,
         values: [[update.value]],
@@ -187,12 +189,12 @@ export async function updateCells(
   clearSpreadsheetCache()
 }
 
-export async function appendRow(env: WorkerEnv, tabName: string, values: string[]) {
+export async function appendRow(env: WorkerEnv, tabName: string, values: (string | boolean)[]) {
   const id = spreadsheetId(env)
   const range = encodeURIComponent(`${quoteSheetName(tabName)}!A1`)
   await sheetsFetch(
     env,
-    `${encodeURIComponent(id)}/values/${range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    `${encodeURIComponent(id)}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       body: JSON.stringify({ values: [values] }),

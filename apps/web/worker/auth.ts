@@ -9,6 +9,7 @@ export type WorkerEnv = {
   GOOGLE_SERVICE_ACCOUNT_JSON?: string
   SPREADSHEET_ID?: string
   CACHE_TTL_SECONDS?: string
+  PROFILE_SAVE_ENABLED?: string
 }
 
 let cachedToken: { value: string; expiresAt: number } | undefined

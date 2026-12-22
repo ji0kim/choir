@@ -87,6 +87,14 @@ function normalize(name: string) {
   return name.toLowerCase().replace(/[\s_-]+/g, '')
 }
 
+// The sheet also holds member details, auth codes and fines. Only the tabs the
+// app shows may leave the server, so a new tab stays private until it is added
+// to TAB_NAMES.
+export function getPublicSpreadsheet(sheet: Spreadsheet): Spreadsheet {
+  const shown = Object.values(TAB_NAMES).flat()
+  return { ...sheet, tabs: sheet.tabs.filter((tab) => shown.includes(normalize(tab.name))) }
+}
+
 function findTab(sheet: Spreadsheet, key: keyof typeof TAB_NAMES, required: true): SheetTab
 function findTab(sheet: Spreadsheet, key: keyof typeof TAB_NAMES, required: false): SheetTab | undefined
 function findTab(sheet: Spreadsheet, key: keyof typeof TAB_NAMES, required: boolean) {

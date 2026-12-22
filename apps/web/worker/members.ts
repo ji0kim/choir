@@ -10,6 +10,13 @@ export type Member = {
   created: boolean
 }
 
+export type ProfileInput = {
+  firstName?: unknown
+  lastName?: unknown
+  gender?: unknown
+  part?: unknown
+}
+
 const TAB_NAMES = ['role', 'roles', 'member', 'members']
 
 const GENDERS = ['Sister', 'Brother'] as const
@@ -54,25 +61,35 @@ function nextMemberId(ids: string[]) {
   return `M${String(next).padStart(3, '0')}`
 }
 
-function parseProfile(firstName: string, lastName: string, gender: string, part: string) {
-  const first = firstName.trim()
-  const last = lastName.trim()
-  const chosenGender = GENDERS.find((item) => item.toLowerCase() === gender.trim().toLowerCase())
-  if (!first || !last) throw new Error('Enter both a first name and a last name.')
-  if (!chosenGender) throw new Error('Choose Sister or Brother.')
-  const chosenPart = PARTS[chosenGender].find((item) => item.toLowerCase() === part.trim().toLowerCase())
-  if (!chosenPart) throw new Error(`${chosenGender} can sing ${PARTS[chosenGender].join(' or ')}.`)
+const MAX_NAME_LENGTH = 50
+
+export class ProfileError extends Error {}
+
+function text(value: unknown) {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function parseProfile(input: ProfileInput | null) {
+  const first = text(input?.firstName)
+  const last = text(input?.lastName)
+  const gender = text(input?.gender)
+  const part = text(input?.part)
+  const chosenGender = GENDERS.find((item) => item.toLowerCase() === gender.toLowerCase())
+  if (!first || !last) throw new ProfileError('Enter both a first name and a last name.')
+  if (first.length > MAX_NAME_LENGTH || last.length > MAX_NAME_LENGTH) {
+    throw new ProfileError(`Names can be up to ${MAX_NAME_LENGTH} characters.`)
+  }
+  if (!chosenGender) throw new ProfileError('Choose Sister or Brother.')
+  const chosenPart = PARTS[chosenGender].find((item) => item.toLowerCase() === part.toLowerCase())
+  if (!chosenPart) throw new ProfileError(`${chosenGender} can sing ${PARTS[chosenGender].join(' or ')}.`)
   return { first, last, gender: chosenGender, part: chosenPart }
 }
 
 export async function registerMember(
   env: WorkerEnv,
-  firstName: string,
-  lastName: string,
-  gender: string,
-  part: string,
+  input: ProfileInput | null,
 ): Promise<Member> {
-  const profile = parseProfile(firstName, lastName, gender, part)
+  const profile = parseProfile(input)
   const sheet = await getSpreadsheet(env, { refresh: true })
   const tab = sheet.tabs.find((item) => TAB_NAMES.includes(normalize(item.name)))
   if (!tab) throw new Error("시트에 'Role' 탭이 없습니다.")
@@ -121,7 +138,7 @@ export async function registerMember(
     if (name === genderColumn) return profile.gender
     if (name === partColumn) return profile.part
     if (name === roleColumn) return 'MEMBER'
-    if (name === activeColumn) return 'TRUE'
+    if (name === activeColumn) return true
     return ''
   })
   await appendRow(env, tab.name, row)

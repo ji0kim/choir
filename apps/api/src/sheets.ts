@@ -170,6 +170,8 @@ function writeError(err: unknown): never {
   throw err
 }
 
+// Writes use RAW, so a name such as '=IMPORTRANGE(...)' is stored as text and
+// never runs as a formula.
 export async function updateCells(
   tabName: string,
   updates: { sheetRow: number; columnIndex: number; value: string }[],
@@ -182,7 +184,7 @@ export async function updateCells(
     await getClient().spreadsheets.values.batchUpdate({
       spreadsheetId,
       requestBody: {
-        valueInputOption: 'USER_ENTERED',
+        valueInputOption: 'RAW',
         data: updates.map((update) => ({
           range: `${quoteSheetName(tabName)}!${columnLetter(update.columnIndex)}${update.sheetRow}`,
           values: [[update.value]],
@@ -196,7 +198,7 @@ export async function updateCells(
   clearSpreadsheetCache()
 }
 
-export async function appendRow(tabName: string, values: string[]) {
+export async function appendRow(tabName: string, values: (string | boolean)[]) {
   const spreadsheetId = process.env.SPREADSHEET_ID
   if (!spreadsheetId) throw new Error('SPREADSHEET_ID is not set in apps/api/.env')
 
@@ -204,7 +206,7 @@ export async function appendRow(tabName: string, values: string[]) {
     await getClient().spreadsheets.values.append({
       spreadsheetId,
       range: `${quoteSheetName(tabName)}!A1`,
-      valueInputOption: 'USER_ENTERED',
+      valueInputOption: 'RAW',
       insertDataOption: 'INSERT_ROWS',
       requestBody: { values: [values] },
     })

@@ -28,6 +28,7 @@ Worker values:
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Worker secret | Full service account JSON, including the private key |
 | `SPREADSHEET_ID` | Worker secret or variable | Sheet to read |
 | `CACHE_TTL_SECONDS` | Optional Worker variable | Read cache length. Default 60 |
+| `PROFILE_SAVE_ENABLED` | Optional Worker variable | `true` lets `POST /api/members` write the Role tab. Off by default, because the route has no sign-in |
 
 Store these on the Cloudflare Worker, not in source. Local Wrangler reads the same names from `apps/web/.dev.vars`. `apps/web/.dev.vars.example` lists the names without values.
 

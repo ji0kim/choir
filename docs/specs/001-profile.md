@@ -30,6 +30,10 @@ Live Role columns today: `member_id`, `fist_name`, `last_name`, `part`, `role`, 
 - If the Role tab has no `gender` column, the API adds that header and writes the chosen gender.
 - `auth_code` is left unchanged. See [011-auth-code.md](011-auth-code.md).
 
+Values are written as plain text, so a name that starts with `=` is not run as a formula. Names can be up to 50 characters. An invalid profile returns 400.
+
+On the hosted Worker the save returns 403 unless `PROFILE_SAVE_ENABLED` is `true`.
+
 The greeting uses the submitted first name for this view only.
 
 ## Gaps
