@@ -5,6 +5,7 @@ import {
   currentMember,
   requireSession,
   signInWithGoogle,
+  signInWithPin,
   signOut,
   signUp,
   type AuthConfig,
@@ -23,6 +24,7 @@ function config(c: Context): AuthConfig {
   return {
     sessionSecret: process.env.SESSION_SECRET,
     googleClientId: process.env.GOOGLE_CLIENT_ID,
+    pinPepper: process.env.PIN_PEPPER,
     secureCookies: new URL(c.req.url).protocol === 'https:',
   }
 }
@@ -42,6 +44,7 @@ app.get('/auth/settings', (c) => c.json(authSettings(config(c))))
 app.post('/auth/google', async (c) =>
   send(c, await signInWithGoogle(store, config(c), (await body(c)).credential)),
 )
+app.post('/auth/pin', async (c) => send(c, await signInWithPin(store, config(c), await body(c))))
 app.post('/auth/signup', async (c) => send(c, await signUp(store, config(c), await body(c))))
 app.post('/auth/logout', (c) => send(c, signOut(config(c))))
 app.get('/me', async (c) => send(c, await currentMember(store, config(c), c.req.header('cookie'))))

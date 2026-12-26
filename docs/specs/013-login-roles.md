@@ -66,7 +66,7 @@ The Node API and the Worker share this logic from `apps/api/src/accounts.ts`.
 
 - `GET /api/auth/settings`: returns `{ googleClientId }` so the web app can draw the Google button without a build variable.
 - `POST /api/auth/google` with `{ credential }`: sets the session for a known email. Otherwise returns `{ needsSignup, signupToken, firstName, lastName }`.
-- `POST /api/auth/code` with `{ firstName, lastName, pin }`: sets the session when the PIN matches.
+- `POST /api/auth/pin` with `{ firstName, lastName, pin }`: sets the session when the PIN matches. See [011-auth-code.md](011-auth-code.md) for hashing, lockout, and reset.
 - `POST /api/auth/signup` with the profile fields and either `signupToken` or `pin`: appends the Role row and sets the session.
 - `POST /api/auth/logout`: clears the cookie.
 - `GET /api/me`: returns `memberId`, names, `preferredName`, `gender`, `part`, and `roles`, or `401`.
@@ -86,12 +86,12 @@ Data routes (`/api/home`, `/api/songs`, `/api/orchestra`, `/api/services`, `/api
 | --- | --- | --- |
 | `SESSION_SECRET` | Worker secret, `apps/api/.env` locally | Signs session cookies and sign-up tokens |
 | `GOOGLE_CLIENT_ID` | Worker variable, `apps/api/.env` locally | Client id for the Google button and expected `aud` of Google ID tokens |
+| `PIN_PEPPER` | Worker secret, `apps/api/.env` locally | Mixed into PIN hashes. Changing it invalidates every PIN |
 
 The OAuth client is a Web client in Google Cloud Console. Its authorised JavaScript origins list `http://localhost:5173` and the hosted domain.
 
 ## Gaps
 
-- PIN sign-in and PIN sign-up are not built yet. The login screen shows the Google button only.
 - No screen differs by role yet. `hasRole` is in place for that work.
 
 ## Open questions

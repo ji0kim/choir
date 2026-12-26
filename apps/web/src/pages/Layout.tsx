@@ -23,12 +23,11 @@ function Icon({ children }: { children: ReactNode }) {
 }
 
 function SignedOut() {
-  const [draft, setDraft] = useState<SignupDraft | null>(null)
-  return draft ? (
-    <SignupPage draft={draft} onExit={() => setDraft(null)} />
-  ) : (
-    <LoginPage onNeedsSignup={setDraft} />
-  )
+  const [signup, setSignup] = useState<SignupDraft | 'pin' | null>(null)
+  if (!signup) {
+    return <LoginPage onNeedsSignup={setSignup} onPinSignup={() => setSignup('pin')} />
+  }
+  return <SignupPage draft={signup === 'pin' ? null : signup} onExit={() => setSignup(null)} />
 }
 
 export function Layout() {

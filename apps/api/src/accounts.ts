@@ -1,6 +1,9 @@
 import { HttpError } from './errors.ts'
 import { verifyGoogleCredential } from './google.ts'
+import { checkPinFormat, hashPin, isHashedPin, verifyPin } from './pin.ts'
 import {
+  cellAt,
+  columnIndex,
   findByEmail,
   findById,
   findByName,
@@ -33,6 +36,7 @@ export type SheetStore = {
 export type AuthConfig = {
   sessionSecret?: string
   googleClientId?: string
+  pinPepper?: string
   secureCookies: boolean
 }
 
@@ -47,6 +51,11 @@ const SIGNUP_SECONDS = 10 * 60
 function sessionSecret(config: AuthConfig) {
   if (!config.sessionSecret) throw new Error('SESSION_SECRET is not set.')
   return config.sessionSecret
+}
+
+function pinPepper(config: AuthConfig) {
+  if (!config.pinPepper) throw new Error('PIN_PEPPER is not set.')
+  return config.pinPepper
 }
 
 function googleClientId(config: AuthConfig) {
@@ -115,20 +124,26 @@ export async function signInWithGoogle(
   }
 }
 
+// With a sign-up token the member came from Google; without one they chose a PIN.
 export async function signUp(
   store: SheetStore,
   config: AuthConfig,
   input: Record<string, unknown>,
 ): Promise<AuthResponse> {
   const token = typeof input.signupToken === 'string' ? input.signupToken : ''
-  const claims = token ? await verifyToken<SignupClaims>(token, sessionSecret(config)) : null
-  if (claims?.typ !== 'signup') {
-    throw new HttpError(401, 'Sign-up expired. Sign in with Google again.')
+  let email = ''
+  if (token) {
+    const claims = await verifyToken<SignupClaims>(token, sessionSecret(config))
+    if (claims?.typ !== 'signup') {
+      throw new HttpError(401, 'Sign-up expired. Sign in with Google again.')
+    }
+    email = claims.email
   }
   const profile = parseProfile(input)
+  const authCode = email ? '' : await hashPin(checkPinFormat(input.pin), pinPepper(config))
 
   const tab = rosterTab(await store.getSpreadsheet({ refresh: true }))
-  const existing = findByEmail(tab, claims.email)
+  const existing = email ? findByEmail(tab, email) : -1
   if (existing >= 0) {
     if (!isActive(tab, existing)) throw new HttpError(403, 'This account is inactive. Ask an admin.')
     return startSession(config, memberAt(tab, existing))
@@ -146,7 +161,8 @@ export async function signUp(
     preferredName: profile.preferredName,
     gender: profile.gender,
     part: profile.part,
-    email: claims.email,
+    email,
+    authCode,
   })
   await store.updateCells(tab.name, headerUpdates)
   await store.appendRow(tab.name, row)
@@ -160,6 +176,64 @@ export async function signUp(
     part: profile.part,
     roles: ['MEMBER'],
   })
+}
+
+// Counted per running instance, so a Worker spread over several isolates may allow a few more tries.
+const pinFailures = new Map<string, { count: number; lockedUntil: number }>()
+const MAX_PIN_FAILURES = 5
+const PIN_LOCK_MS = 15 * 60 * 1000
+
+export async function signInWithPin(
+  store: SheetStore,
+  config: AuthConfig,
+  input: Record<string, unknown>,
+): Promise<AuthResponse> {
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+  const firstName = text(input.firstName)
+  const lastName = text(input.lastName)
+  if (!firstName || !lastName) throw new HttpError(400, 'Enter both a first name and a last name.')
+  const pin = checkPinFormat(input.pin)
+  const pepper = pinPepper(config)
+
+  const key = `${firstName} ${lastName}`.toLocaleLowerCase()
+  const failure = pinFailures.get(key)
+  if (failure && failure.lockedUntil > Date.now()) {
+    throw new HttpError(429, 'Too many wrong PINs. Try again in 15 minutes.')
+  }
+
+  const tab = rosterTab(await store.getSpreadsheet({ refresh: true }))
+  const index = findByName(tab, firstName, lastName)
+  const stored = index >= 0 ? cellAt(tab, index, 'authCode') : ''
+  if (index >= 0 && !stored) {
+    throw new HttpError(
+      401,
+      cellAt(tab, index, 'email')
+        ? 'This account signs in with Google.'
+        : 'No PIN is set for this name. Ask an admin to set a temporary PIN.',
+    )
+  }
+  if (index < 0 || !(await verifyPin(pin, stored, pepper))) {
+    const count = (failure?.count ?? 0) + 1
+    pinFailures.set(key, {
+      count: count >= MAX_PIN_FAILURES ? 0 : count,
+      lockedUntil: count >= MAX_PIN_FAILURES ? Date.now() + PIN_LOCK_MS : 0,
+    })
+    throw new HttpError(401, 'The name or PIN is wrong.')
+  }
+  pinFailures.delete(key)
+  if (!isActive(tab, index)) throw new HttpError(403, 'This account is inactive. Ask an admin.')
+
+  if (!isHashedPin(stored)) {
+    await store.updateCells(tab.name, [
+      {
+        sheetRow: tab.rowNumbers[index],
+        columnIndex: columnIndex(tab, 'authCode'),
+        value: await hashPin(pin, pepper),
+      },
+    ])
+  }
+  const member = memberAt(tab, index)
+  return startSession(config, member, { member })
 }
 
 // Reads the Role tab again so a role or is_active change in the sheet takes effect.

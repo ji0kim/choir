@@ -78,9 +78,15 @@ function column(tab: SheetTab, key: ColumnKey) {
   return tab.columns.find((name) => keyOf(name) === key)
 }
 
-function cell(tab: SheetTab, index: number, key: ColumnKey) {
+export function cellAt(tab: SheetTab, index: number, key: ColumnKey) {
   const name = column(tab, key)
   return name ? (tab.rows[index][name] ?? '').trim() : ''
+}
+
+export function columnIndex(tab: SheetTab, key: ColumnKey) {
+  const name = column(tab, key)
+  if (!name) throw new Error(`The '${tab.name}' tab has no '${HEADERS[key]}' column.`)
+  return tab.columns.indexOf(name)
 }
 
 export function rosterTab(sheet: Spreadsheet) {
@@ -98,34 +104,34 @@ export function parseRoles(value: string): Role[] {
 }
 
 export function isActive(tab: SheetTab, index: number) {
-  return !['false', 'no', 'n', '0'].includes(cell(tab, index, 'active').toLowerCase())
+  return !['false', 'no', 'n', '0'].includes(cellAt(tab, index, 'active').toLowerCase())
 }
 
 export function memberAt(tab: SheetTab, index: number): Member {
   return {
-    memberId: cell(tab, index, 'memberId'),
-    firstName: cell(tab, index, 'firstName'),
-    lastName: cell(tab, index, 'lastName'),
-    preferredName: cell(tab, index, 'preferredName'),
-    gender: cell(tab, index, 'gender'),
-    part: cell(tab, index, 'part'),
-    roles: parseRoles(cell(tab, index, 'role')),
+    memberId: cellAt(tab, index, 'memberId'),
+    firstName: cellAt(tab, index, 'firstName'),
+    lastName: cellAt(tab, index, 'lastName'),
+    preferredName: cellAt(tab, index, 'preferredName'),
+    gender: cellAt(tab, index, 'gender'),
+    part: cellAt(tab, index, 'part'),
+    roles: parseRoles(cellAt(tab, index, 'role')),
   }
 }
 
 export function findByEmail(tab: SheetTab, email: string) {
-  return tab.rows.findIndex((_, index) => sameText(cell(tab, index, 'email'), email))
+  return tab.rows.findIndex((_, index) => sameText(cellAt(tab, index, 'email'), email))
 }
 
 export function findById(tab: SheetTab, memberId: string) {
-  return tab.rows.findIndex((_, index) => cell(tab, index, 'memberId') === memberId)
+  return tab.rows.findIndex((_, index) => cellAt(tab, index, 'memberId') === memberId)
 }
 
 export function findByName(tab: SheetTab, firstName: string, lastName: string) {
   return tab.rows.findIndex(
     (_, index) =>
-      sameText(cell(tab, index, 'firstName'), firstName) &&
-      sameText(cell(tab, index, 'lastName'), lastName),
+      sameText(cellAt(tab, index, 'firstName'), firstName) &&
+      sameText(cellAt(tab, index, 'lastName'), lastName),
   )
 }
 
@@ -148,7 +154,7 @@ export function parseProfile(input: {
 }
 
 function nextMemberId(tab: SheetTab) {
-  const used = tab.rows.map((_, index) => /^M(\d+)$/i.exec(cell(tab, index, 'memberId')))
+  const used = tab.rows.map((_, index) => /^M(\d+)$/i.exec(cellAt(tab, index, 'memberId')))
   const next = Math.max(0, ...used.map((match) => (match ? Number(match[1]) : 0))) + 1
   return `M${String(next).padStart(3, '0')}`
 }

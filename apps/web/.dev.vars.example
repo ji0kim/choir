@@ -9,3 +9,5 @@ CACHE_TTL_SECONDS=60
 SESSION_SECRET=
 # OAuth Web client id from Google Cloud Console.
 GOOGLE_CLIENT_ID=
+# Another long random string. Mixed into PIN hashes; changing it invalidates every PIN.
+PIN_PEPPER=

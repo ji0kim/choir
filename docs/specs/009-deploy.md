@@ -30,6 +30,7 @@ Worker values:
 | `CACHE_TTL_SECONDS` | Optional Worker variable | Read cache length. Default 60 |
 | `SESSION_SECRET` | Worker secret | Signs session cookies. See [013-login-roles.md](013-login-roles.md) |
 | `GOOGLE_CLIENT_ID` | Worker variable | OAuth Web client id for Google sign-in |
+| `PIN_PEPPER` | Worker secret | Mixed into PIN hashes. See [011-auth-code.md](011-auth-code.md) |
 
 Store these on the Cloudflare Worker, not in source. Local Wrangler reads the same names from `apps/web/.dev.vars`. `apps/web/.dev.vars.example` lists the names without values.
 
@@ -40,6 +41,7 @@ Hosted routes:
 - `GET /api/health`
 - `GET /api/auth/settings`
 - `POST /api/auth/google`
+- `POST /api/auth/pin`
 - `POST /api/auth/signup`
 - `POST /api/auth/logout`
 - `GET /api/me`
@@ -50,7 +52,7 @@ Hosted routes:
 - `GET /api/services`
 - `GET /api/notices`
 
-Data routes need a session. Locally, set `SESSION_SECRET` and `GOOGLE_CLIENT_ID` in `apps/api/.env`.
+Data routes need a session. Locally, set `SESSION_SECRET`, `GOOGLE_CLIENT_ID`, and `PIN_PEPPER` in `apps/api/.env`.
 
 A missing secret or a failed Google read returns `{ error }` and the message is shown in the web app.
 

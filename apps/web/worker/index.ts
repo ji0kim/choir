@@ -3,6 +3,7 @@ import {
   currentMember,
   requireSession,
   signInWithGoogle,
+  signInWithPin,
   signOut,
   signUp,
   type AuthConfig,
@@ -41,6 +42,7 @@ export default {
     const config: AuthConfig = {
       sessionSecret: env.SESSION_SECRET,
       googleClientId: env.GOOGLE_CLIENT_ID,
+      pinPepper: env.PIN_PEPPER,
       secureCookies: url.protocol === 'https:',
     }
     const cookie = request.headers.get('Cookie')
@@ -54,6 +56,8 @@ export default {
           return json(authSettings(config))
         case 'POST /api/auth/google':
           return send(await signInWithGoogle(store, config, (await readBody(request)).credential))
+        case 'POST /api/auth/pin':
+          return send(await signInWithPin(store, config, await readBody(request)))
         case 'POST /api/auth/signup':
           return send(await signUp(store, config, await readBody(request)))
         case 'POST /api/auth/logout':

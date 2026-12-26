@@ -3,11 +3,14 @@ import { apiPost } from '../lib/api'
 import { useSignedIn, type SignupDraft } from '../lib/auth'
 import { GENDERS, PARTS, type MemberProfile } from '../lib/member'
 
-export function SignupPage({ draft, onExit }: { draft: SignupDraft; onExit: () => void }) {
+// A null draft means the member has no Google account and signs up with a PIN.
+export function SignupPage({ draft, onExit }: { draft: SignupDraft | null; onExit: () => void }) {
   const signedIn = useSignedIn()
-  const [firstName, setFirstName] = useState(draft.firstName)
-  const [lastName, setLastName] = useState(draft.lastName)
+  const [firstName, setFirstName] = useState(draft?.firstName ?? '')
+  const [lastName, setLastName] = useState(draft?.lastName ?? '')
   const [preferredName, setPreferredName] = useState('')
+  const [pin, setPin] = useState('')
+  const [pinConfirm, setPinConfirm] = useState('')
   const [gender, setGender] = useState<(typeof GENDERS)[number] | ''>('')
   const [part, setPart] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -22,14 +25,17 @@ export function SignupPage({ draft, onExit }: { draft: SignupDraft; onExit: () =
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
+    if (!draft && pin !== pinConfirm) {
+      setError('The two PINs do not match.')
+      return
+    }
     setPending(true)
     setError(null)
     try {
       const member = await apiPost<MemberProfile>('/auth/signup', {
-        signupToken: draft.signupToken,
+        ...(draft ? { signupToken: draft.signupToken, preferredName } : { pin }),
         firstName,
         lastName,
-        preferredName,
         gender,
         part,
       })
@@ -66,15 +72,17 @@ export function SignupPage({ draft, onExit }: { draft: SignupDraft; onExit: () =
             required
           />
         </label>
-        <label className="field">
-          <span>Is there a name you'd like to be called? (optional)</span>
-          <input
-            value={preferredName}
-            onChange={(event) => setPreferredName(event.target.value)}
-            autoComplete="nickname"
-            placeholder={firstName}
-          />
-        </label>
+        {draft && (
+          <label className="field">
+            <span>Is there a name you'd like to be called? (optional)</span>
+            <input
+              value={preferredName}
+              onChange={(event) => setPreferredName(event.target.value)}
+              autoComplete="nickname"
+              placeholder={firstName}
+            />
+          </label>
+        )}
         <label className="field">
           <span>Gender</span>
           <select value={gender} onChange={(event) => chooseGender(event.target.value)} required>
@@ -102,6 +110,37 @@ export function SignupPage({ draft, onExit }: { draft: SignupDraft; onExit: () =
             ))}
           </select>
         </label>
+        {!draft && (
+          <>
+            <label className="field">
+              <span>Choose a PIN (4 to 6 digits)</span>
+              <input
+                type="password"
+                inputMode="numeric"
+                pattern="\d{4,6}"
+                maxLength={6}
+                value={pin}
+                onChange={(event) => setPin(event.target.value)}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+            <label className="field">
+              <span>Enter the PIN again</span>
+              <input
+                type="password"
+                inputMode="numeric"
+                pattern="\d{4,6}"
+                maxLength={6}
+                value={pinConfirm}
+                onChange={(event) => setPinConfirm(event.target.value)}
+                autoComplete="new-password"
+                required
+              />
+            </label>
+            <p className="muted">You will sign in with your first name, last name, and this PIN.</p>
+          </>
+        )}
         {error && <p className="error">{error}</p>}
         <button className="submit" type="submit" disabled={pending}>
           {pending ? 'Saving…' : 'Continue'}
