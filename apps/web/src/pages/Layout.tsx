@@ -1,19 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import type { MemberProfile } from '../lib/member'
-import { WelcomePage } from './WelcomePage'
-
-// The welcome form stays in the app. Turn this off once the service account
-// can edit the Role tab, so a visit starts on the form again.
-const SKIP_PROFILE = true
-
-const guest: MemberProfile = {
-  memberId: '',
-  firstName: 'there',
-  lastName: '',
-  gender: 'Sister',
-  part: 'Soprano',
-}
+import { useMe, type SignupDraft } from '../lib/auth'
+import { LoginPage } from './LoginPage'
+import { SignupPage } from './SignupPage'
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -33,13 +22,30 @@ function Icon({ children }: { children: ReactNode }) {
   )
 }
 
+function SignedOut() {
+  const [draft, setDraft] = useState<SignupDraft | null>(null)
+  return draft ? (
+    <SignupPage draft={draft} onExit={() => setDraft(null)} />
+  ) : (
+    <LoginPage onNeedsSignup={setDraft} />
+  )
+}
+
 export function Layout() {
-  const [member, setMember] = useState<MemberProfile | null>(SKIP_PROFILE ? guest : null)
+  const { data: member, isPending, error } = useMe()
 
   return (
     <div className="layout">
       <main className="main">
-        {member ? <Outlet context={member} /> : <WelcomePage onContinue={setMember} />}
+        {isPending ? (
+          <p className="muted">Loading…</p>
+        ) : error ? (
+          <p className="error">{error.message}</p>
+        ) : member ? (
+          <Outlet context={member} />
+        ) : (
+          <SignedOut />
+        )}
       </main>
       {member && (
         <nav className="tabbar">
@@ -47,7 +53,7 @@ export function Layout() {
             <Icon>
               <path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5h4v5" />
             </Icon>
-            <span>Overview</span>
+            <span>Home</span>
           </NavLink>
         </nav>
       )}

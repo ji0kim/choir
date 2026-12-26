@@ -28,6 +28,8 @@ Worker values:
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Worker secret | Full service account JSON, including the private key |
 | `SPREADSHEET_ID` | Worker secret or variable | Sheet to read |
 | `CACHE_TTL_SECONDS` | Optional Worker variable | Read cache length. Default 60 |
+| `SESSION_SECRET` | Worker secret | Signs session cookies. See [013-login-roles.md](013-login-roles.md) |
+| `GOOGLE_CLIENT_ID` | Worker variable | OAuth Web client id for Google sign-in |
 
 Store these on the Cloudflare Worker, not in source. Local Wrangler reads the same names from `apps/web/.dev.vars`. `apps/web/.dev.vars.example` lists the names without values.
 
@@ -36,13 +38,19 @@ The service account email must be shared on the sheet. Viewer access is enough t
 Hosted routes:
 
 - `GET /api/health`
-- `GET /api/spreadsheet`
+- `GET /api/auth/settings`
+- `POST /api/auth/google`
+- `POST /api/auth/signup`
+- `POST /api/auth/logout`
+- `GET /api/me`
+- `GET /api/spreadsheet` (requires `ADMIN`)
 - `GET /api/home`
 - `GET /api/songs`
 - `GET /api/orchestra`
 - `GET /api/services`
 - `GET /api/notices`
-- `POST /api/members`
+
+Data routes need a session. Locally, set `SESSION_SECRET` and `GOOGLE_CLIENT_ID` in `apps/api/.env`.
 
 A missing secret or a failed Google read returns `{ error }` and the message is shown in the web app.
 
@@ -50,7 +58,6 @@ A missing secret or a failed Google read returns `{ error }` and the message is 
 
 - Hosted data appears after the Worker secrets are set and the Worker is deployed.
 - Sheet music files stay on Google Drive. The app links to them and does not host the files.
-- `SKIP_PROFILE` stays on, so a hosted visit can open home without writing a Role row.
 
 ## Acceptance
 

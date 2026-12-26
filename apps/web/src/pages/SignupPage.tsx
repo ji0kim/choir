@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { apiPost } from '../lib/api'
+import { useSignedIn, type SignupDraft } from '../lib/auth'
 import { GENDERS, PARTS, type MemberProfile } from '../lib/member'
 
-export function WelcomePage({ onContinue }: { onContinue: (member: MemberProfile) => void }) {
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
+export function SignupPage({ draft, onExit }: { draft: SignupDraft; onExit: () => void }) {
+  const signedIn = useSignedIn()
+  const [firstName, setFirstName] = useState(draft.firstName)
+  const [lastName, setLastName] = useState(draft.lastName)
+  const [preferredName, setPreferredName] = useState('')
   const [gender, setGender] = useState<(typeof GENDERS)[number] | ''>('')
   const [part, setPart] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -22,10 +25,18 @@ export function WelcomePage({ onContinue }: { onContinue: (member: MemberProfile
     setPending(true)
     setError(null)
     try {
-      const member = await apiPost<MemberProfile>('/members', { firstName, lastName, gender, part })
-      onContinue(member)
+      const member = await apiPost<MemberProfile>('/auth/signup', {
+        signupToken: draft.signupToken,
+        firstName,
+        lastName,
+        preferredName,
+        gender,
+        part,
+      })
+      signedIn(member)
+      onExit()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save your name.')
+      setError(err instanceof Error ? err.message : 'Could not sign you up.')
     } finally {
       setPending(false)
     }
@@ -35,7 +46,7 @@ export function WelcomePage({ onContinue }: { onContinue: (member: MemberProfile
     <section className="welcome">
       <p className="eyebrow">The choir room</p>
       <h1>Welcome</h1>
-      <p className="muted">Enter your name and part. This is saved to the choir sheet.</p>
+      <p className="muted">Tell us your name and part. This is saved to the choir sheet.</p>
       <form onSubmit={onSubmit}>
         <label className="field">
           <span>First name</span>
@@ -53,6 +64,15 @@ export function WelcomePage({ onContinue }: { onContinue: (member: MemberProfile
             onChange={(event) => setLastName(event.target.value)}
             autoComplete="family-name"
             required
+          />
+        </label>
+        <label className="field">
+          <span>Is there a name you'd like to be called? (optional)</span>
+          <input
+            value={preferredName}
+            onChange={(event) => setPreferredName(event.target.value)}
+            autoComplete="nickname"
+            placeholder={firstName}
           />
         </label>
         <label className="field">
@@ -86,7 +106,12 @@ export function WelcomePage({ onContinue }: { onContinue: (member: MemberProfile
         <button className="submit" type="submit" disabled={pending}>
           {pending ? 'Saving…' : 'Continue'}
         </button>
+        <button className="button" type="button" onClick={onExit} style={buttonReset}>
+          Back to sign in
+        </button>
       </form>
     </section>
   )
 }
+
+const buttonReset = { background: 'none', font: 'inherit', marginTop: 16, cursor: 'pointer' }

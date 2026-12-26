@@ -1,28 +1,26 @@
 # 011 Auth code
 
-Status: Skeleton
+Status: Planned
 
 ## Purpose
 
-The Role tab already has an `auth_code` column. The app does not read or write it.
+`auth_code` holds the personal PIN for members who sign in without Google. The PIN is a password for this app only. It is not related to a Google password. Login and sign-up are described in [013-login-roles.md](013-login-roles.md).
 
-## Known notes
+## Behaviour
 
-- Existing rows may already contain a code.
-- A new profile row leaves `auth_code` empty.
-- The welcome form does not ask for a code.
-- There is no login that checks a code.
+- A member without a Google account chooses a 4 to 6 digit PIN at sign-up and confirms it.
+- The Worker stores a salted PBKDF2 hash in `auth_code`. The sheet never holds the PIN itself.
+- Sign-in uses first name, last name, and PIN. First and last name are unique on the Role tab, so they pick one row.
+- Google members leave `auth_code` empty.
+- A member who forgets the PIN asks an admin to clear `auth_code`. The next PIN sign-in on that row sets a new PIN.
 
-## Open questions
+## Current code
 
-- Is the code a shared choir code, or one code per member?
-- Should a new row receive a generated code?
-- What happens when two rows share the same code?
+The app does not read or write `auth_code` yet. A new profile row leaves it empty.
 
 ## Acceptance
 
-These checks describe the current gap. The login behaviour is not decided.
-
-- AC-011-01: The Role tab can store an `auth_code` value.
-- AC-011-02: The current app does not ask for or check an auth code.
-- AC-011-03: A new profile row leaves `auth_code` empty.
+- AC-011-01: PIN sign-up writes a hash to `auth_code`, never the PIN.
+- AC-011-02: The correct PIN signs in. A wrong PIN is refused.
+- AC-011-03: A Google sign-up leaves `auth_code` empty.
+- AC-011-04: Clearing `auth_code` lets the member set a new PIN on the next sign-in.

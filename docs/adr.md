@@ -20,6 +20,8 @@ Consequence: Local development runs the API beside Vite. A host that cannot keep
 
 ## ADR 3: No password login or logout
 
+Superseded by ADR 10.
+
 Context: Members need a first screen that records who they are. They do not need accounts, passwords, or a logout control.
 
 Decision: The first visit asks for first name, last name, gender, and part. That profile is the identity for this view. There is no password and no logout.
@@ -68,8 +70,18 @@ Consequence: Hosted home, songs, orchestra, notices, and the sheet inspector can
 
 ## ADR 8: Skip the welcome form until Role writes work
 
+Superseded by ADR 10.
+
 Context: Saving a profile failed while the service account could not edit the sheet.
 
 Decision: `SKIP_PROFILE` stays on, so a visit opens home as guest `there`. The welcome form remains in the app and can be turned back on after Editor access works.
 
 Consequence: Home is reachable without writing a Role row. Names are not recorded until the skip is turned off and a save succeeds.
+
+## ADR 10: Google sign-in with roles from the Role tab
+
+Context: Notices and screens should differ by role, so the app has to know who is using it across visits. Members may hold several roles. About 30 people use the app, and most have Google accounts.
+
+Decision: Members sign in with Google. The API verifies the Google ID token and finds the Role row by email. A first sign-in opens the profile form and appends a Role row with `role` `MEMBER`. Admins grant `ADMIN`, `PART_LEADER`, or `ACCOUNTANT` by editing the comma-separated `role` cell. The API keeps the member signed in with an HMAC-signed `HttpOnly` cookie and rereads the Role row on `GET /api/me`. Members without Google will use a personal PIN, see [011-auth-code.md](specs/011-auth-code.md).
+
+Consequence: Data routes need a session, and the sheet inspector needs `ADMIN`. Each environment needs `SESSION_SECRET` and `GOOGLE_CLIENT_ID`. A role change in the sheet takes effect the next time the app opens.
