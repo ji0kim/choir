@@ -28,11 +28,12 @@ Worker values:
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Worker secret | Full service account JSON, including the private key |
 | `SPREADSHEET_ID` | Worker secret or variable | Sheet to read |
 | `CACHE_TTL_SECONDS` | Optional Worker variable | Read cache length. Default 60 |
-| `PROFILE_SAVE_ENABLED` | Optional Worker variable | `true` lets `POST /api/members` write the Role tab. Off by default, because the route has no sign-in |
+| `GOOGLE_CLIENT_ID` | Worker variable | Web client ID for Google sign-in |
+| `SESSION_SECRET` | Worker secret | Signs the session cookie. At least 32 characters |
 
 Store these on the Cloudflare Worker, not in source. Local Wrangler reads the same names from `apps/web/.dev.vars`. `apps/web/.dev.vars.example` lists the names without values.
 
-The service account email must be shared on the sheet. Viewer access is enough to show hosted data. Editor access is required before a profile save can write the Role tab.
+The service account email must be shared on the sheet. Viewer access is enough.
 
 Hosted routes:
 
@@ -43,15 +44,23 @@ Hosted routes:
 - `GET /api/orchestra`
 - `GET /api/services`
 - `GET /api/notices`
-- `POST /api/members`
+- `GET`, `POST`, and `DELETE /api/session`
 
 A missing secret or a failed Google read returns `{ error }` and the message is shown in the web app.
+
+## Google sign-in setup
+
+1. In the Google Cloud project that holds the service account, open **Google Auth Platform** and fill in **Branding**.
+2. Set the audience to **External**. Leave the scopes at `openid`, `email`, and `profile`.
+3. Open **Clients**, create a **Web application** client, and add these **Authorized JavaScript origins**: the hosted app's address, `http://localhost`, and `http://localhost:5173`. No redirect address is needed.
+4. Copy the client ID to `GOOGLE_CLIENT_ID` in `apps/api/.env` and on the Worker.
+5. Create a secret with `openssl rand -base64 32` and set it as `SESSION_SECRET`. Use a different one for local and hosted.
+6. Add an `email` column to the Role tab, and a row for yourself with `role` `ADMIN` and `is_active` `TRUE`.
 
 ## Gaps
 
 - Hosted data appears after the Worker secrets are set and the Worker is deployed.
 - Sheet music files stay on Google Drive. The app links to them and does not host the files.
-- `SKIP_PROFILE` stays on, so a hosted visit can open home without writing a Role row.
 
 ## Acceptance
 
@@ -59,6 +68,6 @@ These checks apply to local development and to a hosted Worker that has the shee
 
 - AC-009-01: `npm run dev` serves the web app.
 - AC-009-02: `/api/home` returns data from the configured sheet.
-- AC-009-03: A profile save succeeds only when the API can edit the Role tab.
+- AC-009-03: The app opens only for a member who signs in.
 - AC-009-04: `.env`, `.dev.vars`, and `service-account*.json` are not committed.
 - AC-009-05: A hosted Worker with the service account secrets returns home, songs, orchestra, notices, and spreadsheet data from the configured sheet.

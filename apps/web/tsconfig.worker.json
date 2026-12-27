@@ -16,5 +16,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": []
   },
-  "include": ["worker", "../api/src/choir.ts", "../api/src/sheets.ts"]
+  "include": ["worker", "../api/src/handler.ts"]
 }

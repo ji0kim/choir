@@ -11,10 +11,10 @@ The Node API and the hosted Worker read the choir Google Sheet and turn each tab
 - `SPREADSHEET_ID` selects the sheet.
 - Locally, a service account key (`GOOGLE_APPLICATION_CREDENTIALS`) reads a private sheet. An API key works only when the sheet is shared as anyone with the link can view.
 - On the hosted Worker, the same service account is stored as `GOOGLE_SERVICE_ACCOUNT_JSON`, with `SPREADSHEET_ID`. See [009-deploy.md](009-deploy.md).
-- Viewer access is enough to read. Saving a profile needs Editor access.
+- Viewer access is enough to read.
 - Successful reads are cached for `CACHE_TTL_SECONDS` (default 60). `GET /api/spreadsheet?refresh=1` bypasses the cache.
 - `/api/spreadsheet` returns only the Choir, Songs, Orchestra, Schedule, and Notices tabs. Role, Fines, and any unknown tab never leave the server.
-- Hidden tabs are omitted. The first row of a tab is the header. Empty body rows are skipped.
+- Hidden tabs are never shown. A hidden Role tab is still read for sign-in. The first row of a tab is the header. Empty body rows are skipped.
 
 ## Name matching
 
@@ -50,9 +50,13 @@ Accepted displays include `2026-12-06`, `6/12/2026` (day first), `6 Dec 2026`, `
 | GET | `/api/orchestra` | Every orchestra week the parser can read |
 | GET | `/api/services` | Schedule tab |
 | GET | `/api/notices` | Notices tab |
-| POST | `/api/members` | Create or update a Role row |
+| GET | `/api/session` | The signed-in member, or `null`, and the Google client ID |
+| POST | `/api/session` | Sign in with a Google token |
+| DELETE | `/api/session` | Sign out |
 
-A failed read returns `{ error }` and the message is shown in the web app.
+Every route except `/api/health` and `/api/session` needs a signed-in member. See [001-profile.md](001-profile.md).
+
+A failed read returns `{ error }`. An admin sees the cause. Other people see a plain message, and the cause is in the server log.
 
 ## Acceptance
 
@@ -60,5 +64,5 @@ A failed read returns `{ error }` and the message is shown in the web app.
 - AC-007-02: The column aliases in this spec resolve without a code change.
 - AC-007-03: A second request within the cache window does not need a fresh Google read.
 - AC-007-04: `GET /api/spreadsheet?refresh=1` reads the sheet again.
-- AC-007-05: A failed read returns the error message to the web app.
+- AC-007-05: A failed read shows its cause to an admin and a plain message to everyone else.
 - AC-007-06: `GET /api/spreadsheet` does not return the Role or Fines tab.

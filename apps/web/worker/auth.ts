@@ -9,7 +9,8 @@ export type WorkerEnv = {
   GOOGLE_SERVICE_ACCOUNT_JSON?: string
   SPREADSHEET_ID?: string
   CACHE_TTL_SECONDS?: string
-  PROFILE_SAVE_ENABLED?: string
+  GOOGLE_CLIENT_ID?: string
+  SESSION_SECRET?: string
 }
 
 let cachedToken: { value: string; expiresAt: number } | undefined
@@ -49,7 +50,7 @@ async function signJwt(account: ServiceAccount) {
   const payload = base64Url(
     JSON.stringify({
       iss: account.client_email,
-      scope: 'https://www.googleapis.com/auth/spreadsheets',
+      scope: 'https://www.googleapis.com/auth/spreadsheets.readonly',
       aud: account.token_uri ?? 'https://oauth2.googleapis.com/token',
       iat: now,
       exp: now + 3600,

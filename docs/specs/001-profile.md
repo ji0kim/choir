@@ -1,55 +1,57 @@
-# 001 Profile
+# 001 Sign-in and profile
 
-Status: Partial
+Status: Implemented
 
 ## Purpose
 
-The first visit records who the member is, so a later notification can address that person. There is no password, login session, or logout.
+Only people on the choir list can use the app. An admin keeps the list in the Role tab, and members sign in with Google. There is no sign-up, password, or database.
 
-## Form
+## Role tab
 
-Required fields:
+| Column | Purpose |
+| --- | --- |
+| `member_id` | Stable id, such as `M001` |
+| `email` | The Google account the member signs in with. Required column |
+| `first_name`, `last_name` | Shown in the app. The older `fist_name` header still works |
+| `part` | `Soprano`, `Alto`, `Tenor`, or `Bass` |
+| `role` | `ADMIN` or `MEMBER`. Anything else counts as `MEMBER` |
+| `is_active` | Only `TRUE` lets the member in. Required column |
 
-- First name
-- Last name
-- Gender: `Sister` or `Brother`
-- Part: `Soprano` and `Alto` for Sister; `Bass` and `Tenor` for Brother
+- To add someone, add a row. To remove someone, set `is_active` to `FALSE`. Either takes effect within the cache time, 60 seconds by default.
+- Emails match without regard to case or surrounding spaces.
+- The Role tab may be hidden. The app still reads it for sign-in.
+- The app never writes to the sheet, so the service account only needs Viewer access.
 
-Changing gender clears a part that is no longer allowed. Continue stays disabled until the save finishes. A failed save shows the API error and keeps the form open.
+## Sign-in
 
-The profile is not stored in `localStorage` or another browser store. Reloading the page starts the visit again.
+1. The app shows Google's sign-in button.
+2. `POST /api/session` checks the Google token: signature, `aud`, `iss`, `exp`, and `email_verified`.
+3. The email is looked up in the Role tab. No active row returns 403 with a message to ask the choir admin.
+4. A match sets a session cookie for 30 days. It is `HttpOnly`, `SameSite=Lax`, and `Secure` on https, and is signed with `SESSION_SECRET`.
+5. Each later request looks the email up again, so a removed member loses access before the cookie expires.
 
-## Sheet write
+`Sign out` on home clears the cookie and the choir data held by the page.
 
-`POST /api/members` upserts the Role tab.
+Changing `SESSION_SECRET` signs everyone out.
 
-Live Role columns today: `member_id`, `fist_name`, `last_name`, `part`, `role`, `auth_code`, `is_active`. The existing `fist_name` header is accepted as the first name.
+## Access
 
-- The same first and last name, ignoring case, updates `part` and `gender` on that row.
-- A new name appends a row with the next `member_id` (`M001`, `M002`, ...), `role` `MEMBER`, and `is_active` `TRUE`.
-- If the Role tab has no `gender` column, the API adds that header and writes the chosen gender.
-- `auth_code` is left unchanged. See [011-auth-code.md](011-auth-code.md).
-
-Values are written as plain text, so a name that starts with `=` is not run as a formula. Names can be up to 50 characters. An invalid profile returns 400.
-
-On the hosted Worker the save returns 403 unless `PROFILE_SAVE_ENABLED` is `true`.
-
-The greeting uses the submitted first name for this view only.
+| Route | Who |
+| --- | --- |
+| `/api/health`, `/api/session` | Anyone |
+| `/api/home`, `/api/songs`, `/api/orchestra`, `/api/services`, `/api/notices` | Members |
+| `/api/spreadsheet` | Admins |
 
 ## Gaps
 
-- `SKIP_PROFILE` in `apps/web/src/pages/Layout.tsx` is `true`, so a visit skips the form and opens home as guest `there`.
-- The live Role tab has no `gender` column yet. Adding it needs Editor access.
-- The service account must be an Editor to save a profile. Viewer access can read the sheet and cannot write.
-- A hosted profile save needs the Worker service account secrets and Editor access on the sheet. See [009-deploy.md](009-deploy.md).
+- Files opened from Drive links follow their own Drive sharing. Sign-in does not protect a file that is shared with anyone who has the link.
+- For an email that is not Gmail or Google Workspace, Google confirmed the address once, when the account was made. If a member gives up an address like that, remove it from the sheet.
 
 ## Acceptance
 
-These checks apply when the form is enabled.
-
-- AC-001-01: A new name creates one Role row with the next member id.
-- AC-001-02: The same first and last name updates gender and part on the existing row.
-- AC-001-03: Sister cannot submit Bass or Tenor.
-- AC-001-04: Brother cannot submit Soprano or Alto.
-- AC-001-05: A failed save shows the API error and keeps the form open.
-- AC-001-06: Reloading the page shows the form again, because the profile is not stored in the browser.
+- AC-001-01: A listed, active member can sign in and sees their own first name.
+- AC-001-02: An unlisted, inactive, or unfinished row is refused.
+- AC-001-03: A token that is expired, altered, unverified, or made for another app is refused.
+- AC-001-04: Choir data returns 401 without a valid session.
+- AC-001-05: A member who is switched off loses access while their cookie is still valid.
+- AC-001-06: Only an admin can load the sheet inspector.

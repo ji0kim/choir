@@ -14,11 +14,13 @@ Consequence: Editors change choir data in the sheet. The app reads those tabs. A
 
 Context: The sheet is private. A browser app should not carry Google credentials, and Sheets is not queried like a SQL database.
 
-Decision: `apps/api` and the hosted Worker read and write the sheet with a service account. The web app calls `/api`. Locally the key is a file. On Cloudflare the key is a Worker secret. Viewer access is enough to read. Profile saves need Editor access.
+Decision: `apps/api` and the hosted Worker read the sheet with a service account. The web app calls `/api`. Locally the key is a file. On Cloudflare the key is a Worker secret. Viewer access is enough.
 
 Consequence: Local development runs the API beside Vite. A host that cannot keep the service account secret cannot show the private sheet data.
 
 ## ADR 3: No password login or logout
+
+Replaced by ADR 10.
 
 Context: Members need a first screen that records who they are. They do not need accounts, passwords, or a logout control.
 
@@ -28,6 +30,8 @@ Consequence: Reloading the page starts the visit again. Later notifications can 
 
 ## ADR 4: Profile data is written to the sheet
 
+Replaced by ADR 10.
+
 Context: A later notice should reach a person. Browser storage would stay on one device and would not be visible to the choir editors.
 
 Decision: Continue upserts the Role tab. The app does not write the profile to `localStorage` or another browser store.
@@ -35,6 +39,8 @@ Decision: Continue upserts the Role tab. The app does not write the profile to `
 Consequence: The service account needs Editor access before the form can save. The hosted Worker can perform this write when that access and the Worker secrets are in place.
 
 ## ADR 5: Parts follow gender
+
+Replaced by ADR 10. The admin sets each part in the sheet.
 
 Context: The choir parts used on the form are split by Sister and Brother.
 
@@ -68,8 +74,18 @@ Consequence: Hosted home, songs, orchestra, notices, and the sheet inspector can
 
 ## ADR 8: Skip the welcome form until Role writes work
 
+Replaced by ADR 10.
+
 Context: Saving a profile failed while the service account could not edit the sheet.
 
 Decision: `SKIP_PROFILE` stays on, so a visit opens home as guest `there`. The welcome form remains in the app and can be turned back on after Editor access works.
 
 Consequence: Home is reachable without writing a Role row. Names are not recorded until the skip is turned off and a save succeeds.
+
+## ADR 10: Google sign-in checked against the Role tab
+
+Context: The app was open to anyone with the URL. Attendance, personal parts, and fines need to know who is using it. The choir list already lives in the sheet.
+
+Decision: The admin adds each member to the Role tab with an email. Members sign in with Google, and the server lets in only active rows. The session is a signed cookie, so nothing is stored outside the sheet. One request handler serves both the Node API and the Worker, so access rules are written once.
+
+Consequence: Every member needs a Google account. The sheet stays the only member list. The app no longer writes to the sheet, so the service account can be a Viewer. A later feature that saves data, such as attendance, needs Editor access again.

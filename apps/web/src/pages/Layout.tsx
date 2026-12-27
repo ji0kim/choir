@@ -1,19 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import type { MemberProfile } from '../lib/member'
-import { WelcomePage } from './WelcomePage'
-
-// The welcome form stays in the app. Turn this off once the service account
-// can edit the Role tab, so a visit starts on the form again.
-const SKIP_PROFILE = true
-
-const guest: MemberProfile = {
-  memberId: '',
-  firstName: 'there',
-  lastName: '',
-  gender: 'Sister',
-  part: 'Soprano',
-}
+import { useSession } from '../lib/queries'
+import { QueryState } from './QueryState'
+import { SignInPage } from './SignInPage'
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -34,12 +23,15 @@ function Icon({ children }: { children: ReactNode }) {
 }
 
 export function Layout() {
-  const [member, setMember] = useState<MemberProfile | null>(SKIP_PROFILE ? guest : null)
+  const { data, isPending, error } = useSession()
+  const member = data?.member
 
   return (
     <div className="layout">
       <main className="main">
-        {member ? <Outlet context={member} /> : <WelcomePage onContinue={setMember} />}
+        {member && <Outlet context={member} />}
+        {data && !member && <SignInPage clientId={data.googleClientId} />}
+        {!data && <QueryState isPending={isPending} error={error} isEmpty={false} emptyText="" />}
       </main>
       {member && (
         <nav className="tabbar">

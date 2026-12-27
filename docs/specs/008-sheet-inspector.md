@@ -8,7 +8,7 @@ Show the spreadsheet as the API read it, so a tab or column can be checked witho
 
 ## Screen
 
-`/sheet` loads `GET /api/spreadsheet`.
+`/sheet` loads `GET /api/spreadsheet`. Only an `ADMIN` can open it.
 
 - The page title is the spreadsheet title, or `Sheet`.
 - Each visible tab is a tab button. The selected tab is stored in the `tab` query parameter.

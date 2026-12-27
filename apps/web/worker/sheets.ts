@@ -20,10 +20,6 @@ const fields = [
 let cached: { value: Spreadsheet; expiresAt: number } | undefined
 let inFlight: Promise<Spreadsheet> | undefined
 
-function quoteSheetName(name: string) {
-  return `'${name.replaceAll("'", "''")}'`
-}
-
 function cellText(cell: Cell | undefined) {
   return (typeof cell === 'string' ? cell : cell?.text)?.trim() ?? ''
 }
@@ -33,7 +29,7 @@ function cellLink(cell: Cell | undefined) {
   return link && /^https?:\/\//i.test(link) ? link : null
 }
 
-function toTab(name: string, cells: Cell[][]): SheetTab {
+function toTab(name: string, hidden: boolean, cells: Cell[][]): SheetTab {
   const [header = [], ...body] = cells
   const width = Math.max(header.length, ...body.map((row) => row.length), 0)
 
@@ -60,7 +56,7 @@ function toTab(name: string, cells: Cell[][]): SheetTab {
     ),
   )
 
-  return { name, columns, rows, links, rowNumbers: filled.map(({ sheetRow }) => sheetRow) }
+  return { name, hidden, columns, rows, links, rowNumbers: filled.map(({ sheetRow }) => sheetRow) }
 }
 
 function toCell(value: GridCell): Cell {
@@ -78,23 +74,16 @@ function spreadsheetId(env: WorkerEnv) {
   return env.SPREADSHEET_ID
 }
 
-async function sheetsFetch(env: WorkerEnv, path: string, init: RequestInit = {}) {
+async function sheetsFetch(env: WorkerEnv, path: string) {
   const token = await getAccessToken(env)
   const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...init.headers,
-    },
+    headers: { Authorization: `Bearer ${token}` },
   })
   const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null
   if (!response.ok) {
     if (response.status === 403) {
       throw new Error(
-        init.method && init.method !== 'GET'
-          ? 'The service account cannot edit the sheet. Share it with the service account as an Editor.'
-          : 'The service account cannot read the sheet. Share the sheet with the service account email.',
+        'The service account cannot read the sheet. Share the sheet with the service account email.',
       )
     }
     throw new Error(body?.error?.message ?? `Google Sheets request failed (${response.status})`)
@@ -116,11 +105,12 @@ async function fetchSpreadsheet(env: WorkerEnv): Promise<Spreadsheet> {
   }
 
   const tabs = (data.sheets ?? [])
-    .filter((sheet) => !sheet.properties?.hidden && sheet.properties?.title)
+    .filter((sheet) => sheet.properties?.title)
     .map((sheet) => {
       const rowData = sheet.data?.[0]?.rowData ?? []
       return toTab(
         sheet.properties!.title!,
+        sheet.properties!.hidden ?? false,
         rowData.map((row) => (row.values ?? []).map(toCell)),
       )
     })
@@ -150,55 +140,4 @@ export async function getSpreadsheet(env: WorkerEnv, { refresh = false } = {}) {
     })
 
   return inFlight
-}
-
-export function clearSpreadsheetCache() {
-  cached = undefined
-}
-
-function columnLetter(index: number) {
-  let n = index + 1
-  let letter = ''
-  while (n > 0) {
-    const remainder = (n - 1) % 26
-    letter = String.fromCharCode(65 + remainder) + letter
-    n = Math.floor((n - 1) / 26)
-  }
-  return letter
-}
-
-// Writes use RAW, so a name such as '=IMPORTRANGE(...)' is stored as text and
-// never runs as a formula.
-export async function updateCells(
-  env: WorkerEnv,
-  tabName: string,
-  updates: { sheetRow: number; columnIndex: number; value: string }[],
-) {
-  if (updates.length === 0) return
-  const id = spreadsheetId(env)
-  await sheetsFetch(env, `${encodeURIComponent(id)}/values:batchUpdate`, {
-    method: 'POST',
-    body: JSON.stringify({
-      valueInputOption: 'RAW',
-      data: updates.map((update) => ({
-        range: `${quoteSheetName(tabName)}!${columnLetter(update.columnIndex)}${update.sheetRow}`,
-        values: [[update.value]],
-      })),
-    }),
-  })
-  clearSpreadsheetCache()
-}
-
-export async function appendRow(env: WorkerEnv, tabName: string, values: (string | boolean)[]) {
-  const id = spreadsheetId(env)
-  const range = encodeURIComponent(`${quoteSheetName(tabName)}!A1`)
-  await sheetsFetch(
-    env,
-    `${encodeURIComponent(id)}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ values: [values] }),
-    },
-  )
-  clearSpreadsheetCache()
 }

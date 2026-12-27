@@ -6,6 +6,7 @@ import type { SheetTab, Spreadsheet } from './sheets.ts'
 function tab(name: string, columns: string[], ...values: string[][]): SheetTab {
   return {
     name,
+    hidden: false,
     columns,
     rows: values.map((row) => Object.fromEntries(columns.map((c, i) => [c, row[i] ?? '']))),
     links: values.map(() => ({})),

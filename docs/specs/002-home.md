@@ -9,7 +9,7 @@ After a visit starts, the home screen shows this week's choir hymn and this week
 ## Current behaviour
 
 - Eyebrow: `The choir room`
-- Greeting: `Hi` plus the current first name. While the profile form is skipped, that name is `there`.
+- Greeting: `Hi` plus the current first name. The name comes from the member's Role row. `Sign out` is at the top right.
 - The date line names the day of the service on the card: `Today`, `Tomorrow`, or `This Sunday`, using `Europe/London`. A later date, or a midweek service, is written out, such as `Sunday 10 Jan 2027`. The choir date is used first, then the orchestra date. When the two differ, `Starting Hymn` shows its own date.
 - `Music library` opens `/songs`.
 - The hymn card shows the choir hymn for the first Choir row on or after today. Details are in [003-hymn-card.md](003-hymn-card.md).
@@ -31,7 +31,6 @@ Choir is `{ date, number, name, songId, song, singBy }`. `song` is the matched S
 ## Gaps
 
 - Until a Choir row has `song_id`, the card matches Songs by hymn name.
-- The live Role and profile gaps are outside this screen. See [001-profile.md](001-profile.md).
 
 ## Acceptance
 

@@ -9,7 +9,6 @@ Send a later notice to a specific member. The Role tab is the address list: each
 ## Known notes
 
 - Profile rows store `member_id`, first name, last name, part, role, and `is_active`.
-- Gender is written when a profile save succeeds.
 - There is no notification screen, sender, or delivery channel in the app.
 
 ## Open questions

@@ -30,3 +30,8 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
   })
   return read<T>(res)
 }
+
+export async function apiDelete<T>(path: string): Promise<T> {
+  const res = await fetch(`/api${path}`, { method: 'DELETE' })
+  return read<T>(res)
+}

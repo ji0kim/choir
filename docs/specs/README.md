@@ -6,7 +6,7 @@ File names start with the spec number. `003-hymn-card.md` is spec `003`. Each ac
 
 | No. | Feature | Status | Spec |
 | --- | --- | --- | --- |
-| 001 | Profile | Partial | [001-profile.md](001-profile.md) |
+| 001 | Sign-in and profile | Implemented | [001-profile.md](001-profile.md) |
 | 002 | Home | Partial | [002-home.md](002-home.md) |
 | 003 | Hymn card | Partial | [003-hymn-card.md](003-hymn-card.md) |
 | 004 | Songs | Implemented | [004-songs.md](004-songs.md) |
@@ -16,7 +16,7 @@ File names start with the spec number. `003-hymn-card.md` is spec `003`. Each ac
 | 008 | Sheet inspector | Implemented | [008-sheet-inspector.md](008-sheet-inspector.md) |
 | 009 | Deploy | Partial | [009-deploy.md](009-deploy.md) |
 | 010 | Notifications | Skeleton | [010-notifications.md](010-notifications.md) |
-| 011 | Auth code | Skeleton | [011-auth-code.md](011-auth-code.md) |
+| 011 | Auth code | Dropped | [011-auth-code.md](011-auth-code.md) |
 | 012 | Fines | Skeleton | [012-fines.md](012-fines.md) |
 
 Decisions behind these features are in [adr.md](../adr.md).
