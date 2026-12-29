@@ -16,7 +16,8 @@ File names start with the spec number. `003-hymn-card.md` is spec `003`. Each ac
 | 008 | Sheet inspector | Implemented | [008-sheet-inspector.md](008-sheet-inspector.md) |
 | 009 | Deploy | Partial | [009-deploy.md](009-deploy.md) |
 | 010 | Notifications | Skeleton | [010-notifications.md](010-notifications.md) |
-| 011 | Auth code | Skeleton | [011-auth-code.md](011-auth-code.md) |
+| 011 | Auth code | Implemented | [011-auth-code.md](011-auth-code.md) |
 | 012 | Fines | Skeleton | [012-fines.md](012-fines.md) |
+| 013 | Login and roles | Partial | [013-login-roles.md](013-login-roles.md) |
 
 Decisions behind these features are in [adr.md](../adr.md).

@@ -36,7 +36,7 @@ A slot with no number and no title is omitted. The older one-hymn-per-row layout
 - Orchestra hymns for the selected Sunday appear on the same card under a `Starting Hymn` heading. The top right of that heading shows a read-only pill with the Orchestra `Lead_by` name. When `Lead_by` is empty, the pill is omitted.
 - Opening hymns are grouped under one `Opening` label at the top left. Closing hymns are grouped under one `Closing` label at the top left. Hymn rows do not repeat those labels.
 - Each orchestra hymn shows the number, then the English title first and the Korean title as the second line. If only one title exists, the card shows that title.
-- The date line reads `Today` on Sunday, `Tomorrow` on Saturday, and `This Sunday` on Monday through Friday, using `Europe/London`.
+- The date line follows the date of the service shown. See [002-home.md](002-home.md).
 - Markup and styles use hymn-card names.
 
 Home still chooses the first choir date and orchestra date on or after today. See [002-home.md](002-home.md).
@@ -47,9 +47,9 @@ Home still chooses the first choir date and orchestra date on or after today. Se
 - AC-003-02: The same card lists this week's orchestra hymns from the Sunday row.
 - AC-003-03: A hymn slot with no number and no title is omitted.
 - AC-003-04: The card has no `View rehearsal` control.
-- AC-003-05: On Sunday the date line reads `Today`.
-- AC-003-06: On Saturday the date line reads `Tomorrow`.
-- AC-003-07: From Monday to Friday the date line reads `This Sunday`.
+- AC-003-05: For a service on the same day the date line reads `Today`.
+- AC-003-06: For a service on the next day the date line reads `Tomorrow`.
+- AC-003-07: From Monday to Friday, a service on the coming Sunday reads `This Sunday`. A later service shows its date.
 - AC-003-08: When the matched Songs row has `SheetMusic`, `Sunday Hymn` shows a `Sheet music` button. When it has `Lyrics`, `Sunday Hymn` shows a `Lyrics` button. A missing value omits that button.
 - AC-003-09: When no Songs row matches, the card still shows the choir hymn name when the Choir tab has one.
 - AC-003-10: Orchestra hymns are not looked up in the Songs tab.

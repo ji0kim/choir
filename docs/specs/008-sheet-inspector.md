@@ -13,6 +13,7 @@ Show the spreadsheet as the API read it, so a tab or column can be checked witho
 - The page title is the spreadsheet title, or `Sheet`.
 - Each visible tab is a tab button. The selected tab is stored in the `tab` query parameter.
 - The selected tab renders as a table of its columns and rows.
+- Role, Fines, and unknown tabs are not listed. See [007-sheet-data.md](007-sheet-data.md).
 - An empty tab shows `This tab is empty.`
 - The page shows when the spreadsheet was fetched.
 

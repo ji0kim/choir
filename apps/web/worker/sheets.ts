@@ -33,7 +33,7 @@ function cellLink(cell: Cell | undefined) {
   return link && /^https?:\/\//i.test(link) ? link : null
 }
 
-function toTab(name: string, cells: Cell[][]): SheetTab {
+function toTab(name: string, hidden: boolean, cells: Cell[][]): SheetTab {
   const [header = [], ...body] = cells
   const width = Math.max(header.length, ...body.map((row) => row.length), 0)
 
@@ -60,7 +60,7 @@ function toTab(name: string, cells: Cell[][]): SheetTab {
     ),
   )
 
-  return { name, columns, rows, links, rowNumbers: filled.map(({ sheetRow }) => sheetRow) }
+  return { name, hidden, columns, rows, links, rowNumbers: filled.map(({ sheetRow }) => sheetRow) }
 }
 
 function toCell(value: GridCell): Cell {
@@ -116,11 +116,12 @@ async function fetchSpreadsheet(env: WorkerEnv): Promise<Spreadsheet> {
   }
 
   const tabs = (data.sheets ?? [])
-    .filter((sheet) => !sheet.properties?.hidden && sheet.properties?.title)
+    .filter((sheet) => sheet.properties?.title)
     .map((sheet) => {
       const rowData = sheet.data?.[0]?.rowData ?? []
       return toTab(
         sheet.properties!.title!,
+        sheet.properties!.hidden ?? false,
         rowData.map((row) => (row.values ?? []).map(toCell)),
       )
     })
@@ -167,17 +168,19 @@ function columnLetter(index: number) {
   return letter
 }
 
+// Writes use RAW, so a name such as '=IMPORTRANGE(...)' is stored as text and
+// never runs as a formula.
 export async function updateCells(
   env: WorkerEnv,
   tabName: string,
-  updates: { sheetRow: number; columnIndex: number; value: string }[],
+  updates: { sheetRow: number; columnIndex: number; value: string | boolean }[],
 ) {
   if (updates.length === 0) return
   const id = spreadsheetId(env)
   await sheetsFetch(env, `${encodeURIComponent(id)}/values:batchUpdate`, {
     method: 'POST',
     body: JSON.stringify({
-      valueInputOption: 'USER_ENTERED',
+      valueInputOption: 'RAW',
       data: updates.map((update) => ({
         range: `${quoteSheetName(tabName)}!${columnLetter(update.columnIndex)}${update.sheetRow}`,
         values: [[update.value]],
@@ -187,12 +190,12 @@ export async function updateCells(
   clearSpreadsheetCache()
 }
 
-export async function appendRow(env: WorkerEnv, tabName: string, values: string[]) {
+export async function appendRow(env: WorkerEnv, tabName: string, values: (string | boolean)[]) {
   const id = spreadsheetId(env)
   const range = encodeURIComponent(`${quoteSheetName(tabName)}!A1`)
   await sheetsFetch(
     env,
-    `${encodeURIComponent(id)}/values/${range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    `${encodeURIComponent(id)}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       body: JSON.stringify({ values: [values] }),

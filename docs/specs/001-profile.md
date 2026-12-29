@@ -4,48 +4,47 @@ Status: Partial
 
 ## Purpose
 
-The first visit records who the member is, so a later notification can address that person. There is no password, login session, or logout.
+The profile records who the member is, so screens can greet them and a later notification can address that person. The profile form is the sign-up step of [013-login-roles.md](013-login-roles.md). It opens after a first Google sign-in whose email is not on the Role tab, or from `Sign up with a PIN` on the login screen.
 
 ## Form
 
 Required fields:
 
-- First name
-- Last name
+- First name, prefilled from the Google profile
+- Last name, prefilled from the Google profile
 - Gender: `Sister` or `Brother`
-- Part: `Soprano` and `Alto` for Sister; `Bass` and `Tenor` for Brother
+- Part: `Soprano` and `Alto` for Sister; `Tenor` and `Bass` for Brother
 
-Changing gender clears a part that is no longer allowed. Continue stays disabled until the save finishes. A failed save shows the API error and keeps the form open.
+After Google sign-in only, optional field:
 
-The profile is not stored in `localStorage` or another browser store. Reloading the page starts the visit again.
+- Preferred name: "Is there a name you'd like to be called?" An empty value greets the member by first name.
+
+Without Google, required fields:
+
+- PIN, 4 to 6 digits, entered twice. Two different values are refused before the save.
+
+Changing gender clears a part that is no longer allowed. Part stays disabled until a gender is chosen. Continue stays disabled until the save finishes. A failed save shows the API error and keeps the form open. `Back to sign in` returns to the login screen.
 
 ## Sheet write
 
-`POST /api/members` upserts the Role tab.
+`POST /api/auth/signup` appends one Role row. See [013-login-roles.md](013-login-roles.md) for the columns.
 
-Live Role columns today: `member_id`, `fist_name`, `last_name`, `part`, `role`, `auth_code`, `is_active`. The existing `fist_name` header is accepted as the first name.
-
-- The same first and last name, ignoring case, updates `part` and `gender` on that row.
-- A new name appends a row with the next `member_id` (`M001`, `M002`, ...), `role` `MEMBER`, and `is_active` `TRUE`.
-- If the Role tab has no `gender` column, the API adds that header and writes the chosen gender.
-- `auth_code` is left unchanged. See [011-auth-code.md](011-auth-code.md).
-
-The greeting uses the submitted first name for this view only.
+- A new row gets the next `member_id` (`M001`, `M002`, ...), `role` `MEMBER`, and `is_active` `FALSE`. An admin approves the member by setting `is_active` to `TRUE`.
+- Values are written as plain text, so a name that starts with `=` is not run as a formula. Names can be up to 50 characters.
+- A first and last name that already match a row, ignoring case, is refused. The existing row is not changed.
+- Missing column headers are added to the end of the header row. The live `fist_name` header is still read as the first name.
+- Google members get `email` and an empty `auth_code`. PIN members get a PIN hash in `auth_code` and an empty `email`. See [011-auth-code.md](011-auth-code.md).
 
 ## Gaps
 
-- `SKIP_PROFILE` in `apps/web/src/pages/Layout.tsx` is `true`, so a visit skips the form and opens home as guest `there`.
-- The live Role tab has no `gender` column yet. Adding it needs Editor access.
 - The service account must be an Editor to save a profile. Viewer access can read the sheet and cannot write.
-- A hosted profile save needs the Worker service account secrets and Editor access on the sheet. See [009-deploy.md](009-deploy.md).
+- A member cannot edit their profile after sign-up. An admin edits the Role row.
 
 ## Acceptance
 
-These checks apply when the form is enabled.
-
-- AC-001-01: A new name creates one Role row with the next member id.
-- AC-001-02: The same first and last name updates gender and part on the existing row.
-- AC-001-03: Sister cannot submit Bass or Tenor.
+- AC-001-01: A new member creates one Role row with the next member id.
+- AC-001-02: A sign-up with an existing first and last name is refused and the row is unchanged.
+- AC-001-03: Sister cannot submit Tenor or Bass.
 - AC-001-04: Brother cannot submit Soprano or Alto.
 - AC-001-05: A failed save shows the API error and keeps the form open.
-- AC-001-06: Reloading the page shows the form again, because the profile is not stored in the browser.
+- AC-001-06: An empty preferred name greets the member by first name.

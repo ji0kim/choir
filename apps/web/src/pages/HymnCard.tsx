@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { songPath } from '../lib/format'
+import { formatLongDate, songPath } from '../lib/format'
 import type { ChoirPraise, OrchestraHymn, OrchestraWeek } from '../lib/types'
 
 function hymnLabel(hymn: OrchestraHymn) {
@@ -83,6 +83,9 @@ export function HymnCard({ choir, orchestra }: Props) {
           <h3 className="starting-hymn-title">Starting Hymn</h3>
           {orchestra?.leader && <span className="hymn-card-pill">{orchestra.leader}</span>}
         </div>
+        {choir && orchestra && orchestra.date !== choir.date && (
+          <p className="muted">{formatLongDate(orchestra.date)}</p>
+        )}
         {hymns.length === 0 && <p className="muted">No orchestra hymns.</p>}
         {opening.length > 0 && (
           <div className="hymn-card-group">

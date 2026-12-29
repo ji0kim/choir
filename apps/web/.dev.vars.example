@@ -5,3 +5,9 @@ SPREADSHEET_ID=
 # Paste the full service account JSON as one line.
 GOOGLE_SERVICE_ACCOUNT_JSON=
 CACHE_TTL_SECONDS=60
+# Any long random string. Signs session cookies.
+SESSION_SECRET=
+# OAuth Web client id from Google Cloud Console.
+GOOGLE_CLIENT_ID=
+# Another long random string. Mixed into PIN hashes; changing it invalidates every PIN.
+PIN_PEPPER=
