@@ -6,5 +6,7 @@
       "binding": "ASSETS",
       "not_found_handling": "single-page-application"
     },
-    "main": "./worker/index.ts"
+    "main": "./worker/index.ts",
+    // Branch builds run `wrangler preview`, which needs this block even when it is empty.
+    "previews": {}
   }
