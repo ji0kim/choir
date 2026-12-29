@@ -17,7 +17,7 @@ Status: Implemented
 
 ## Reset
 
-A member who forgets the PIN asks an admin. The admin types a temporary PIN, such as `4821`, into `auth_code` and tells the member. Any value that is not a `pbkdf2$` hash is treated as a temporary PIN. After the first sign-in with it, the API replaces it with a hash.
+A member who forgets the PIN asks an admin. The admin types a temporary PIN, such as `4821`, that does not start with 0 (the sheet would drop it) into `auth_code` and tells the member. Any value that is not a `pbkdf2$` hash is treated as a temporary PIN. After the first sign-in with it, the API replaces it with a hash.
 
 A row with an empty `auth_code` and no email cannot sign in with a PIN until an admin sets a temporary PIN.
 

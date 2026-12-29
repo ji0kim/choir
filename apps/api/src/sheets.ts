@@ -2,6 +2,8 @@ import { auth, sheets, type sheets_v4 } from '@googleapis/sheets'
 
 export type SheetTab = {
   name: string
+  // Hidden tabs are read for the member list and never shown.
+  hidden: boolean
   columns: string[]
   rows: Record<string, string>[]
   // Same shape as rows, holding the URL behind a cell when it has one.
@@ -62,7 +64,7 @@ function cellLink(cell: Cell | undefined) {
   return link && /^https?:\/\//i.test(link) ? link : null
 }
 
-function toTab(name: string, cells: Cell[][]): SheetTab {
+function toTab(name: string, hidden: boolean, cells: Cell[][]): SheetTab {
   const [header = [], ...body] = cells
   const width = Math.max(header.length, ...body.map((row) => row.length))
 
@@ -89,7 +91,7 @@ function toTab(name: string, cells: Cell[][]): SheetTab {
     ),
   )
 
-  return { name, columns, rows, links, rowNumbers: filled.map(({ sheetRow }) => sheetRow) }
+  return { name, hidden, columns, rows, links, rowNumbers: filled.map(({ sheetRow }) => sheetRow) }
 }
 
 function toCell(value: sheets_v4.Schema$CellData): Cell {
@@ -110,11 +112,12 @@ async function fetchSpreadsheet(spreadsheetId: string): Promise<Spreadsheet> {
   })
 
   const tabs = (res.data.sheets ?? [])
-    .filter((sheet) => !sheet.properties?.hidden && sheet.properties?.title)
+    .filter((sheet) => sheet.properties?.title)
     .map((sheet) => {
       const rowData = sheet.data?.[0]?.rowData ?? []
       return toTab(
         sheet.properties!.title!,
+        sheet.properties!.hidden ?? false,
         rowData.map((row) => (row.values ?? []).map(toCell)),
       )
     })
@@ -170,9 +173,11 @@ function writeError(err: unknown): never {
   throw err
 }
 
+// Writes use RAW, so a name such as '=IMPORTRANGE(...)' is stored as text and
+// never runs as a formula.
 export async function updateCells(
   tabName: string,
-  updates: { sheetRow: number; columnIndex: number; value: string }[],
+  updates: { sheetRow: number; columnIndex: number; value: string | boolean }[],
 ) {
   if (updates.length === 0) return
   const spreadsheetId = process.env.SPREADSHEET_ID
@@ -182,7 +187,7 @@ export async function updateCells(
     await getClient().spreadsheets.values.batchUpdate({
       spreadsheetId,
       requestBody: {
-        valueInputOption: 'USER_ENTERED',
+        valueInputOption: 'RAW',
         data: updates.map((update) => ({
           range: `${quoteSheetName(tabName)}!${columnLetter(update.columnIndex)}${update.sheetRow}`,
           values: [[update.value]],
@@ -196,7 +201,7 @@ export async function updateCells(
   clearSpreadsheetCache()
 }
 
-export async function appendRow(tabName: string, values: string[]) {
+export async function appendRow(tabName: string, values: (string | boolean)[]) {
   const spreadsheetId = process.env.SPREADSHEET_ID
   if (!spreadsheetId) throw new Error('SPREADSHEET_ID is not set in apps/api/.env')
 
@@ -204,7 +209,7 @@ export async function appendRow(tabName: string, values: string[]) {
     await getClient().spreadsheets.values.append({
       spreadsheetId,
       range: `${quoteSheetName(tabName)}!A1`,
-      valueInputOption: 'USER_ENTERED',
+      valueInputOption: 'RAW',
       insertDataOption: 'INSERT_ROWS',
       requestBody: { values: [values] },
     })

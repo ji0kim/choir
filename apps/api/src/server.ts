@@ -12,8 +12,8 @@ import {
   type AuthResponse,
   type SheetStore,
 } from './accounts.ts'
-import { getHome, getNotices, getOrchestra, getServices, getSongs } from './choir.ts'
-import { HttpError } from './errors.ts'
+import { getHome, getNotices, getOrchestra, getPublicSpreadsheet, getServices, getSongs } from './choir.ts'
+import { errorBody } from './errors.ts'
 import { appendRow, getSpreadsheet, updateCells } from './sheets.ts'
 
 const app = new Hono().basePath('/api')
@@ -52,13 +52,13 @@ app.get('/me', async (c) => send(c, await currentMember(store, config(c), c.req.
 // Routes registered above answer before this runs; everything below needs a session.
 app.use('*', async (c, next) => {
   const role = c.req.path === '/api/spreadsheet' ? 'ADMIN' : undefined
-  await requireSession(config(c), c.req.header('cookie'), role)
+  await requireSession(store, config(c), c.req.header('cookie'), role)
   await next()
 })
 
 app.get('/spreadsheet', async (c) => {
   const refresh = c.req.query('refresh') === '1'
-  return c.json(await getSpreadsheet({ refresh }))
+  return c.json(getPublicSpreadsheet(await getSpreadsheet({ refresh })))
 })
 
 app.get('/home', async (c) => c.json(getHome(await getSpreadsheet())))
@@ -68,9 +68,8 @@ app.get('/services', async (c) => c.json(getServices(await getSpreadsheet())))
 app.get('/notices', async (c) => c.json(getNotices(await getSpreadsheet())))
 
 app.onError((err, c) => {
-  if (err instanceof HttpError) return c.json({ error: err.message }, err.status as 400)
-  console.error(err)
-  return c.json({ error: err.message }, 500)
+  const { status, body } = errorBody(err)
+  return c.json(body, status as 500)
 })
 
 const port = Number(process.env.PORT ?? 8787)

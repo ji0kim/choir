@@ -87,10 +87,18 @@ function normalize(name: string) {
   return name.toLowerCase().replace(/[\s_-]+/g, '')
 }
 
+// The sheet also holds member details, auth codes and fines. Only the tabs the
+// app shows may leave the server, so a new tab stays private until it is added
+// to TAB_NAMES.
+export function getPublicSpreadsheet(sheet: Spreadsheet): Spreadsheet {
+  const shown = Object.values(TAB_NAMES).flat()
+  return { ...sheet, tabs: sheet.tabs.filter((tab) => !tab.hidden && shown.includes(normalize(tab.name))) }
+}
+
 function findTab(sheet: Spreadsheet, key: keyof typeof TAB_NAMES, required: true): SheetTab
 function findTab(sheet: Spreadsheet, key: keyof typeof TAB_NAMES, required: false): SheetTab | undefined
 function findTab(sheet: Spreadsheet, key: keyof typeof TAB_NAMES, required: boolean) {
-  const tab = sheet.tabs.find((t) => TAB_NAMES[key].includes(normalize(t.name)))
+  const tab = sheet.tabs.find((t) => !t.hidden && TAB_NAMES[key].includes(normalize(t.name)))
   if (!tab && required) {
     throw new Error(`시트에 '${TAB_NAMES[key].join("' 또는 '")}' 탭이 없습니다.`)
   }

@@ -10,7 +10,7 @@ After a visit starts, the home screen shows this week's choir hymn and this week
 
 - Eyebrow: `The choir room`
 - Greeting: `Hi` plus the current first name. While the profile form is skipped, that name is `there`.
-- The date line reads `Today` on Sunday, `Tomorrow` on Saturday, and `This Sunday` on Monday through Friday, using `Europe/London`.
+- The date line names the day of the service on the card: `Today`, `Tomorrow`, or `This Sunday`, using `Europe/London`. A later date, or a midweek service, is written out, such as `Sunday 10 Jan 2027`. The choir date is used first, then the orchestra date. When the two differ, `Starting Hymn` shows its own date.
 - `Music library` opens `/songs`.
 - The hymn card shows the choir hymn for the first Choir row on or after today. Details are in [003-hymn-card.md](003-hymn-card.md).
 - The choir hymn joins Songs by `song_id`, then by name if the Choir row has no id. The card uses the Songs `hymn_name` and `hymn_number`. `Sunday Hymn` shows a `Sheet music` button when the Songs row has `SheetMusic`, and a `Lyrics` button when it has `Lyrics`. A missing value omits that button.

@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { apiPost } from '../lib/api'
-import { useSignedIn, type SignupDraft } from '../lib/auth'
-import { GENDERS, PARTS, type MemberProfile } from '../lib/member'
+import type { SignupDraft } from '../lib/auth'
+import { GENDERS, PARTS } from '../lib/member'
 
 // A null draft means the member has no Google account and signs up with a PIN.
 export function SignupPage({ draft, onExit }: { draft: SignupDraft | null; onExit: () => void }) {
-  const signedIn = useSignedIn()
   const [firstName, setFirstName] = useState(draft?.firstName ?? '')
   const [lastName, setLastName] = useState(draft?.lastName ?? '')
   const [preferredName, setPreferredName] = useState('')
@@ -15,6 +14,7 @@ export function SignupPage({ draft, onExit }: { draft: SignupDraft | null; onExi
   const [part, setPart] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [sent, setSent] = useState(false)
   const parts = gender ? PARTS[gender] : []
 
   function chooseGender(value: string) {
@@ -32,20 +32,35 @@ export function SignupPage({ draft, onExit }: { draft: SignupDraft | null; onExi
     setPending(true)
     setError(null)
     try {
-      const member = await apiPost<MemberProfile>('/auth/signup', {
+      await apiPost<{ pending: true }>('/auth/signup', {
         ...(draft ? { signupToken: draft.signupToken, preferredName } : { pin }),
         firstName,
         lastName,
         gender,
         part,
       })
-      signedIn(member)
-      onExit()
+      setSent(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign you up.')
     } finally {
       setPending(false)
     }
+  }
+
+  if (sent) {
+    return (
+      <section className="welcome" role="status">
+        <p className="eyebrow">The choir room</p>
+        <h1>Thank you, {preferredName.trim() || firstName.trim()}</h1>
+        <p className="muted">
+          The choir admin needs to approve you first. Once they have, sign in again to see the
+          hymns.
+        </p>
+        <button type="button" className="submit" onClick={onExit}>
+          Back to sign in
+        </button>
+      </section>
+    )
   }
 
   return (

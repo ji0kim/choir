@@ -26,11 +26,13 @@ Worker values:
 | Name | Where | Purpose |
 | --- | --- | --- |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | Worker secret | Full service account JSON, including the private key |
-| `SPREADSHEET_ID` | Worker secret or variable | Sheet to read |
-| `CACHE_TTL_SECONDS` | Optional Worker variable | Read cache length. Default 60 |
+| `SPREADSHEET_ID` | Worker secret | Sheet to read |
+| `CACHE_TTL_SECONDS` | Optional `vars` entry in `wrangler.jsonc` | Read cache length. Default 60 |
 | `SESSION_SECRET` | Worker secret | Signs session cookies. See [013-login-roles.md](013-login-roles.md) |
-| `GOOGLE_CLIENT_ID` | Worker variable | OAuth Web client id for Google sign-in |
+| `GOOGLE_CLIENT_ID` | Worker secret | OAuth Web client id for Google sign-in |
 | `PIN_PEPPER` | Worker secret | Mixed into PIN hashes. See [011-auth-code.md](011-auth-code.md) |
+
+Add them as secrets, not as plain-text variables. A deploy deletes plain-text variables that were added in the dashboard and are not in `wrangler.jsonc`. It keeps secrets.
 
 Store these on the Cloudflare Worker, not in source. Local Wrangler reads the same names from `apps/web/.dev.vars`. `apps/web/.dev.vars.example` lists the names without values.
 
@@ -54,7 +56,27 @@ Hosted routes:
 
 Data routes need a session. Locally, set `SESSION_SECRET`, `GOOGLE_CLIENT_ID`, and `PIN_PEPPER` in `apps/api/.env`.
 
-A missing secret or a failed Google read returns `{ error }` and the message is shown in the web app.
+A missing secret or a failed Google read returns a plain error message. The cause is in the server log: the terminal locally, or the Worker's logs on Cloudflare.
+
+## Branch previews
+
+Cloudflare builds every branch that is not `main` with `npx wrangler preview`. That command needs the `previews` block in `wrangler.jsonc`, which may be empty. `main` deploys with `wrangler deploy` and does not use it.
+
+A preview gets none of the production secrets. Until they are added, its pages load but `/api` returns an error. To set them for every new preview, run these in `apps/web`:
+
+```
+npx wrangler preview base-config secret put SPREADSHEET_ID
+npx wrangler preview base-config secret put GOOGLE_SERVICE_ACCOUNT_JSON
+npx wrangler preview base-config secret put GOOGLE_CLIENT_ID
+npx wrangler preview base-config secret put SESSION_SECRET
+npx wrangler preview base-config secret put PIN_PEPPER
+```
+
+- A preview copies these when it is first created. For one that already exists, use `npx wrangler preview secret put NAME --name <preview>`.
+- Preview addresses are public. Use a test sheet with made-up members, and different values for `SESSION_SECRET` and `PIN_PEPPER`.
+- Google sign-in works on a preview only when its exact address is listed under **Authorized JavaScript origins**. Google does not accept wildcards, so each branch needs its own entry. The branch address, `https://<preview>-choir.<account>.workers.dev`, stays the same between builds. The address of a single deployment does not, so do not list that one.
+
+Previews are optional. To stop them, clear **Enable Preview Builds** under **Settings > Build > Branch control** on the Worker, and test with `npm run dev`.
 
 ## Gaps
 

@@ -28,7 +28,8 @@ export type Profile = {
   part: string
 }
 
-export type CellUpdate = { sheetRow: number; columnIndex: number; value: string }
+export type CellValue = string | boolean
+export type CellUpdate = { sheetRow: number; columnIndex: number; value: CellValue }
 
 const TAB_NAMES = ['role', 'roles', 'member', 'members']
 
@@ -103,8 +104,9 @@ export function parseRoles(value: string): Role[] {
   return [...new Set<Role>([...named, 'MEMBER'])]
 }
 
+// Only TRUE lets someone in, so an empty cell counts as waiting for approval.
 export function isActive(tab: SheetTab, index: number) {
-  return !['false', 'no', 'n', '0'].includes(cellAt(tab, index, 'active').toLowerCase())
+  return cellAt(tab, index, 'active').toUpperCase() === 'TRUE'
 }
 
 export function memberAt(tab: SheetTab, index: number): Member {
@@ -135,6 +137,8 @@ export function findByName(tab: SheetTab, firstName: string, lastName: string) {
   )
 }
 
+const MAX_NAME_LENGTH = 50
+
 export function parseProfile(input: {
   firstName?: unknown
   lastName?: unknown
@@ -147,10 +151,14 @@ export function parseProfile(input: {
   const lastName = text(input.lastName)
   const gender = GENDERS.find((item) => item.toLowerCase() === text(input.gender).toLowerCase())
   if (!firstName || !lastName) throw new HttpError(400, 'Enter both a first name and a last name.')
+  const preferredName = text(input.preferredName)
+  if ([firstName, lastName, preferredName].some((name) => name.length > MAX_NAME_LENGTH)) {
+    throw new HttpError(400, `Names can be up to ${MAX_NAME_LENGTH} characters.`)
+  }
   if (!gender) throw new HttpError(400, 'Choose Sister or Brother.')
   const part = PARTS[gender].find((item) => item.toLowerCase() === text(input.part).toLowerCase())
   if (!part) throw new HttpError(400, `${gender} can sing ${PARTS[gender].join(' or ')}.`)
-  return { firstName, lastName, preferredName: text(input.preferredName), gender, part }
+  return { firstName, lastName, preferredName, gender, part }
 }
 
 function nextMemberId(tab: SheetTab) {
@@ -159,14 +167,15 @@ function nextMemberId(tab: SheetTab) {
   return `M${String(next).padStart(3, '0')}`
 }
 
+// A new member waits with is_active FALSE until an admin sets it to TRUE.
 // Missing columns are added to the header row before the new row is appended.
 export function newMemberRow(tab: SheetTab, values: Partial<Record<ColumnKey, string>>) {
   const memberId = nextMemberId(tab)
-  const all: Partial<Record<ColumnKey, string>> = {
+  const all: Partial<Record<ColumnKey, CellValue>> = {
     ...values,
     memberId,
     role: 'MEMBER',
-    active: 'TRUE',
+    active: false,
   }
   const columns = [...tab.columns]
   const headerUpdates: CellUpdate[] = []
@@ -179,5 +188,5 @@ export function newMemberRow(tab: SheetTab, values: Partial<Record<ColumnKey, st
     const key = keyOf(name)
     return key ? (all[key] ?? '') : ''
   })
-  return { memberId, headerUpdates, row }
+  return { headerUpdates, row }
 }

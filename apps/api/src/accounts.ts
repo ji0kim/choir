@@ -13,6 +13,7 @@ import {
   parseProfile,
   rosterTab,
   type CellUpdate,
+  type CellValue,
   type Member,
   type Role,
 } from './roster.ts'
@@ -29,7 +30,7 @@ import type { Spreadsheet } from './sheets.ts'
 // The Node API and the Worker each pass their own sheet access and settings.
 export type SheetStore = {
   getSpreadsheet: (options?: { refresh?: boolean }) => Promise<Spreadsheet>
-  appendRow: (tabName: string, values: string[]) => Promise<void>
+  appendRow: (tabName: string, values: CellValue[]) => Promise<void>
   updateCells: (tabName: string, updates: CellUpdate[]) => Promise<void>
 }
 
@@ -42,8 +43,10 @@ export type AuthConfig = {
 
 export type AuthResponse = { status: number; body: unknown; cookie?: string }
 
-type SessionClaims = { typ: 'session'; sub: string; roles: Role[] }
+type SessionClaims = { typ: 'session'; sub: string }
 type SignupClaims = { typ: 'signup'; email: string }
+
+const WAITING = 'Your account is not active yet. Ask the choir admin to approve it.'
 
 const SESSION_SECONDS = 90 * 24 * 60 * 60
 const SIGNUP_SECONDS = 10 * 60
@@ -68,13 +71,13 @@ async function startSession(
   member: Member,
   body: unknown = member,
 ): Promise<AuthResponse> {
-  const claims: SessionClaims = { typ: 'session', sub: member.memberId, roles: member.roles }
+  const claims: SessionClaims = { typ: 'session', sub: member.memberId }
   const token = await signToken(claims, sessionSecret(config), SESSION_SECONDS)
   return { status: 200, body, cookie: sessionCookie(token, SESSION_SECONDS, config.secureCookies) }
 }
 
-function signedOut(config: AuthConfig, message = 'Not signed in.'): AuthResponse {
-  return { status: 401, body: { error: message }, cookie: clearSessionCookie(config.secureCookies) }
+function signedOut(config: AuthConfig): AuthResponse {
+  return { status: 401, body: { error: 'Not signed in.' }, cookie: clearSessionCookie(config.secureCookies) }
 }
 
 async function readSession(config: AuthConfig, cookieHeader: string | null | undefined) {
@@ -88,15 +91,30 @@ export function authSettings(config: AuthConfig) {
   return { googleClientId: config.googleClientId ?? null }
 }
 
+async function signedInMember(
+  store: SheetStore,
+  config: AuthConfig,
+  cookieHeader: string | null | undefined,
+) {
+  const session = await readSession(config, cookieHeader)
+  if (!session) return null
+  const tab = rosterTab(await store.getSpreadsheet())
+  const index = findById(tab, session.sub)
+  return index >= 0 && isActive(tab, index) ? memberAt(tab, index) : null
+}
+
+// The cookie only says who is asking. The Role tab decides on every request
+// whether they are still active and which roles they hold.
 export async function requireSession(
+  store: SheetStore,
   config: AuthConfig,
   cookieHeader: string | null | undefined,
   role?: Role,
 ) {
-  const session = await readSession(config, cookieHeader)
-  if (!session) throw new HttpError(401, 'Not signed in.')
-  if (role && !session.roles.includes(role)) throw new HttpError(403, 'You do not have access to this.')
-  return session
+  const member = await signedInMember(store, config, cookieHeader)
+  if (!member) throw new HttpError(401, 'Not signed in.')
+  if (role && !member.roles.includes(role)) throw new HttpError(403, 'You do not have access to this.')
+  return member
 }
 
 export async function signInWithGoogle(
@@ -111,7 +129,7 @@ export async function signInWithGoogle(
   const tab = rosterTab(await store.getSpreadsheet({ refresh: true }))
   const index = findByEmail(tab, profile.email)
   if (index >= 0) {
-    if (!isActive(tab, index)) throw new HttpError(403, 'This account is inactive. Ask an admin.')
+    if (!isActive(tab, index)) throw new HttpError(403, WAITING)
     const member = memberAt(tab, index)
     return startSession(config, member, { member })
   }
@@ -145,7 +163,7 @@ export async function signUp(
   const tab = rosterTab(await store.getSpreadsheet({ refresh: true }))
   const existing = email ? findByEmail(tab, email) : -1
   if (existing >= 0) {
-    if (!isActive(tab, existing)) throw new HttpError(403, 'This account is inactive. Ask an admin.')
+    if (!isActive(tab, existing)) throw new HttpError(403, WAITING)
     return startSession(config, memberAt(tab, existing))
   }
   if (findByName(tab, profile.firstName, profile.lastName) >= 0) {
@@ -155,7 +173,7 @@ export async function signUp(
     )
   }
 
-  const { memberId, headerUpdates, row } = newMemberRow(tab, {
+  const { headerUpdates, row } = newMemberRow(tab, {
     firstName: profile.firstName,
     lastName: profile.lastName,
     preferredName: profile.preferredName,
@@ -167,15 +185,7 @@ export async function signUp(
   await store.updateCells(tab.name, headerUpdates)
   await store.appendRow(tab.name, row)
 
-  return startSession(config, {
-    memberId,
-    firstName: profile.firstName,
-    lastName: profile.lastName,
-    preferredName: profile.preferredName,
-    gender: profile.gender,
-    part: profile.part,
-    roles: ['MEMBER'],
-  })
+  return { status: 202, body: { pending: true } }
 }
 
 // Counted per running instance, so a Worker spread over several isolates may allow a few more tries.
@@ -221,7 +231,7 @@ export async function signInWithPin(
     throw new HttpError(401, 'The name or PIN is wrong.')
   }
   pinFailures.delete(key)
-  if (!isActive(tab, index)) throw new HttpError(403, 'This account is inactive. Ask an admin.')
+  if (!isActive(tab, index)) throw new HttpError(403, WAITING)
 
   if (!isHashedPin(stored)) {
     await store.updateCells(tab.name, [
@@ -242,13 +252,8 @@ export async function currentMember(
   config: AuthConfig,
   cookieHeader: string | null | undefined,
 ): Promise<AuthResponse> {
-  const session = await readSession(config, cookieHeader)
-  if (!session) return signedOut(config)
-  const tab = rosterTab(await store.getSpreadsheet())
-  const index = findById(tab, session.sub)
-  if (index < 0) return signedOut(config)
-  if (!isActive(tab, index)) return signedOut(config, 'This account is inactive. Ask an admin.')
-  return startSession(config, memberAt(tab, index))
+  const member = await signedInMember(store, config, cookieHeader)
+  return member ? startSession(config, member) : signedOut(config)
 }
 
 export function signOut(config: AuthConfig): AuthResponse {

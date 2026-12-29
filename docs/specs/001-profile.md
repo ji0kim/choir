@@ -29,7 +29,8 @@ Changing gender clears a part that is no longer allowed. Part stays disabled unt
 
 `POST /api/auth/signup` appends one Role row. See [013-login-roles.md](013-login-roles.md) for the columns.
 
-- A new row gets the next `member_id` (`M001`, `M002`, ...), `role` `MEMBER`, and `is_active` `TRUE`.
+- A new row gets the next `member_id` (`M001`, `M002`, ...), `role` `MEMBER`, and `is_active` `FALSE`. An admin approves the member by setting `is_active` to `TRUE`.
+- Values are written as plain text, so a name that starts with `=` is not run as a formula. Names can be up to 50 characters.
 - A first and last name that already match a row, ignoring case, is refused. The existing row is not changed.
 - Missing column headers are added to the end of the header row. The live `fist_name` header is still read as the first name.
 - Google members get `email` and an empty `auth_code`. PIN members get a PIN hash in `auth_code` and an empty `email`. See [011-auth-code.md](011-auth-code.md).

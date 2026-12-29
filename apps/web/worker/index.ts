@@ -10,8 +10,8 @@ import {
   type AuthResponse,
   type SheetStore,
 } from '../../api/src/accounts.ts'
-import { getHome, getNotices, getOrchestra, getServices, getSongs } from '../../api/src/choir.ts'
-import { HttpError } from '../../api/src/errors.ts'
+import { getHome, getNotices, getOrchestra, getPublicSpreadsheet, getServices, getSongs } from '../../api/src/choir.ts'
+import { errorBody } from '../../api/src/errors.ts'
 import type { WorkerEnv } from './auth.ts'
 import { appendRow, getSpreadsheet, updateCells } from './sheets.ts'
 
@@ -66,12 +66,12 @@ export default {
           return send(await currentMember(store, config, cookie))
       }
 
-      await requireSession(config, cookie, url.pathname === '/api/spreadsheet' ? 'ADMIN' : undefined)
+      await requireSession(store, config, cookie, url.pathname === '/api/spreadsheet' ? 'ADMIN' : undefined)
       const refresh = url.searchParams.get('refresh') === '1'
 
       switch (route) {
         case 'GET /api/spreadsheet':
-          return json(await getSpreadsheet(env, { refresh }))
+          return json(getPublicSpreadsheet(await getSpreadsheet(env, { refresh })))
         case 'GET /api/home':
           return json(getHome(await getSpreadsheet(env)))
         case 'GET /api/songs':
@@ -86,9 +86,8 @@ export default {
 
       return json({ error: 'Not found' }, 404)
     } catch (error) {
-      if (error instanceof HttpError) return json({ error: error.message }, error.status)
-      const message = error instanceof Error ? error.message : 'Could not read the sheet'
-      return json({ error: message }, 500)
+      const { status, body } = errorBody(error)
+      return json(body, status)
     }
   },
 }
